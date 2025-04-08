@@ -1,0 +1,7 @@
+{
+  "name": "hack",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react-vite"
+}
