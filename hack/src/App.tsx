@@ -19,72 +19,69 @@ import {
 import Analytics from "./pages/Analytics";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
+import WelcomePage from "./pages/WelcomePage";
 
-/* Core CSS required for Ionic components to work properly */
+/* Core & Theme CSS */
 import "@ionic/react/css/core.css";
-
-/* Basic CSS for apps built with Ionic */
 import "@ionic/react/css/normalize.css";
 import "@ionic/react/css/structure.css";
 import "@ionic/react/css/typography.css";
-
-/* Optional CSS utils that can be commented out */
 import "@ionic/react/css/padding.css";
 import "@ionic/react/css/float-elements.css";
 import "@ionic/react/css/text-alignment.css";
 import "@ionic/react/css/text-transformation.css";
 import "@ionic/react/css/flex-utils.css";
 import "@ionic/react/css/display.css";
-
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
-
-/* import '@ionic/react/css/palettes/dark.always.css'; */
-/* import '@ionic/react/css/palettes/dark.class.css'; */
 import "@ionic/react/css/palettes/dark.system.css";
-
-/* Theme variables */
 import "./theme/variables.css";
-import WelcomePage from "./pages/WelcomePage";
+import LoginPage from "./pages/LoginPage";
+import SignUpPage from "./pages/SignUpPage";
 
 setupIonicReact();
 
 const App: React.FC = () => (
   <IonApp>
     <IonReactRouter>
+      <IonRouterOutlet id="outside-tabs">
+        <Route exact path="/welcome">
+          <WelcomePage />
+        </Route>
+      </IonRouterOutlet>
+
       <IonTabs>
-        <IonRouterOutlet>
+        <IonRouterOutlet id="main">
           <Route exact path="/Analytics">
             <Analytics />
           </Route>
           <Route exact path="/Home">
             <Home />
           </Route>
-          <Route exact path="/welcome">
-            <WelcomePage />
+          <Route exact path="/signin">
+            <LoginPage />
           </Route>
-          <Route path="/Settings">
+          <Route exact path="/signup">
+            <SignUpPage />
+          </Route>
+          <Route exact path="/Settings">
             <Settings />
           </Route>
+          {/* Redirecting to /welcome by default */}
           <Route exact path="/">
-            <Redirect to="/Home" />
+            <Redirect to="/welcome" />
           </Route>
         </IonRouterOutlet>
+
         <IonTabBar slot="bottom">
           <IonTabButton tab="Analytics" href="/Analytics">
             <IonIcon aria-hidden="true" icon={barChart} />
           </IonTabButton>
-          <IonTabButton tab="Analytics" href="/Analytics">
+          <IonTabButton tab="Music" href="/Analytics">
             <IonIcon aria-hidden="true" icon={musicalNote} />
           </IonTabButton>
           <IonTabButton tab="Home" href="/Home">
             <IonIcon aria-hidden="true" icon={home} />
           </IonTabButton>
-          <IonTabButton tab="Analytics" href="/Analytics">
+          <IonTabButton tab="Tasks" href="/Analytics">
             <IonIcon aria-hidden="true" icon={checkbox} />
           </IonTabButton>
           <IonTabButton tab="Settings" href="/Settings">

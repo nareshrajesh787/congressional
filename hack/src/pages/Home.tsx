@@ -7,7 +7,6 @@ import {
 
 } from "@ionic/react";
 import ExploreContainer from "../components/ExploreContainer";
-import "./Tab2.css";
 
 const Home: React.FC = () => {
   return (

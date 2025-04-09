@@ -4,15 +4,21 @@ http://ionicframework.com/docs/theming/ */
 /* src/pages/WelcomePage.css */
 
 :root {
-  --ion-background-color:#fcf2d2;
-  --ion-color-primary: #800000;
+  --ion-background-color:#fcf3e4;
+  --ion-color-primary: #65372a;
 }
 
+
 .outfit {
-  font-family: "Outfit", sans-serif;
+  font-family: "Recursive", sans-serif;
   font-optical-sizing: auto;
-  font-weight: 600;
+  font-weight: 800;
   font-style: normal;
+  font-variation-settings:
+    "slnt" 0,
+    "CASL" 0,
+    "CRSV" 0.5,
+    "MONO" 0;
 }
 
   
