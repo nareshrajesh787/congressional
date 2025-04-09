@@ -18,9 +18,9 @@ import {
   square,
   triangle,
 } from "ionicons/icons";
-import Tab1 from "./pages/Analytics";
-import Tab2 from "./pages/Home";
-import Tab3 from "./pages/Settings";
+import Analytics from "./pages/Analytics";
+import Home from "./pages/Home";
+import Settings from "./pages/Settings";
 
 /* Core CSS required for Ionic components to work properly */
 import "@ionic/react/css/core.css";
@@ -59,29 +59,29 @@ const App: React.FC = () => (
     <IonReactRouter>
       <IonTabs>
         <IonRouterOutlet>
-          <Route exact path="/tab1">
-            <Tab1 />
+          <Route exact path="/Analytics">
+            <Analytics />
           </Route>
-          <Route exact path="/tab2">
-            <Tab2 />
+          <Route exact path="/Home">
+            <Home />
           </Route>
-          <Route path="/tab3">
-            <Tab3 />
+          <Route path="/Settings">
+            <Settings />
           </Route>
           <Route exact path="/">
-            <Redirect to="/tab1" />
+            <Redirect to="/Home" />
           </Route>
         </IonRouterOutlet>
         <IonTabBar slot="bottom">
-          <IonTabButton tab="tab1" href="/tab1">
+          <IonTabButton tab="tab1" href="/Analytics">
             <IonIcon aria-hidden="true" icon={barChart} />
             <IonLabel>Analytics</IonLabel>
           </IonTabButton>
-          <IonTabButton tab="tab2" href="/tab2">
+          <IonTabButton tab="tab2" href="/Home">
             <IonIcon aria-hidden="true" icon={home} />
             <IonLabel>Home</IonLabel>
           </IonTabButton>
-          <IonTabButton tab="tab3" href="/tab3">
+          <IonTabButton tab="tab3" href="/Settings">
             <IonIcon aria-hidden="true" icon={settings} />
             <IonLabel>Settings</IonLabel>
           </IonTabButton>
