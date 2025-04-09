@@ -1,14 +1,18 @@
 import React from 'react';
 import '../theme/variables.css';
+import { useIonRouter } from '@ionic/react';
+
 import { IonContent, IonPage, IonText } from '@ionic/react';
 
 const WelcomePage: React.FC = () => {
-  const handleLogin = () => {
-    // ... existing code ...
-  };
 
-  const handleSignUp = () => {
-    // ... existing code ...
+
+  const router = useIonRouter();
+  const loginNavigate = () => {
+    router.push('/signin');
+  };
+  const signUpNavigate = () => {
+    router.push('/signup');
   };
 
   return (
@@ -21,20 +25,16 @@ const WelcomePage: React.FC = () => {
             </IonText>
             <div className="space-y-6 w-full max-w-[256px]">
               <button
-                onClick={handleLogin}
+                onClick={loginNavigate}
                 className="w-full outfit py-2 text-xl font-medium text-white bg-[#65372a] border border-gray-300 rounded-xl shadow-sm transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500"
               >
-                <a className='text-white' href="/signin">
                   Login
-                </a>
               </button>
               <button
-                onClick={handleSignUp}
+                onClick={signUpNavigate}
                 className="w-full outfit py-2 text-xl font-medium text-white bg-black rounded-xl shadow-md hover:bg-gray-800 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500"
               >
-                <a className='text-white' href='/signup'>
                   Sign Up
-                </a>
               </button>
             </div>
           </div>

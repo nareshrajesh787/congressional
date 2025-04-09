@@ -12,6 +12,7 @@ const LoginPage: React.FC = () => {
     // Handle login logic here
   };
 
+
   return (
     <IonPage>
       <IonContent className="ion-padding outfit" fullscreen>
