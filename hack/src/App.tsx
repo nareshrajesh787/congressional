@@ -2,7 +2,6 @@ import { Redirect, Route } from "react-router-dom";
 import {
   IonApp,
   IonIcon,
-  IonLabel,
   IonRouterOutlet,
   IonTabBar,
   IonTabButton,
@@ -12,11 +11,10 @@ import {
 import { IonReactRouter } from "@ionic/react-router";
 import {
   barChart,
-  ellipse,
+  checkbox,
   home,
+  musicalNote,
   settings,
-  square,
-  triangle,
 } from "ionicons/icons";
 import Analytics from "./pages/Analytics";
 import Home from "./pages/Home";
@@ -51,6 +49,7 @@ import "@ionic/react/css/palettes/dark.system.css";
 
 /* Theme variables */
 import "./theme/variables.css";
+import WelcomePage from "./pages/WelcomePage";
 
 setupIonicReact();
 
@@ -65,6 +64,9 @@ const App: React.FC = () => (
           <Route exact path="/Home">
             <Home />
           </Route>
+          <Route exact path="/welcome">
+            <WelcomePage />
+          </Route>
           <Route path="/Settings">
             <Settings />
           </Route>
@@ -75,15 +77,18 @@ const App: React.FC = () => (
         <IonTabBar slot="bottom">
           <IonTabButton tab="Analytics" href="/Analytics">
             <IonIcon aria-hidden="true" icon={barChart} />
-            <IonLabel>Analytics</IonLabel>
+          </IonTabButton>
+          <IonTabButton tab="Analytics" href="/Analytics">
+            <IonIcon aria-hidden="true" icon={musicalNote} />
           </IonTabButton>
           <IonTabButton tab="Home" href="/Home">
             <IonIcon aria-hidden="true" icon={home} />
-            <IonLabel>Home</IonLabel>
+          </IonTabButton>
+          <IonTabButton tab="Analytics" href="/Analytics">
+            <IonIcon aria-hidden="true" icon={checkbox} />
           </IonTabButton>
           <IonTabButton tab="Settings" href="/Settings">
             <IonIcon aria-hidden="true" icon={settings} />
-            <IonLabel>Settings</IonLabel>
           </IonTabButton>
         </IonTabBar>
       </IonTabs>
