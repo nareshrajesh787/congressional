@@ -73,15 +73,15 @@ const App: React.FC = () => (
           </Route>
         </IonRouterOutlet>
         <IonTabBar slot="bottom">
-          <IonTabButton tab="tab1" href="/Analytics">
+          <IonTabButton tab="Analytics" href="/Analytics">
             <IonIcon aria-hidden="true" icon={barChart} />
             <IonLabel>Analytics</IonLabel>
           </IonTabButton>
-          <IonTabButton tab="tab2" href="/Home">
+          <IonTabButton tab="Home" href="/Home">
             <IonIcon aria-hidden="true" icon={home} />
             <IonLabel>Home</IonLabel>
           </IonTabButton>
-          <IonTabButton tab="tab3" href="/Settings">
+          <IonTabButton tab="Settings" href="/Settings">
             <IonIcon aria-hidden="true" icon={settings} />
             <IonLabel>Settings</IonLabel>
           </IonTabButton>
