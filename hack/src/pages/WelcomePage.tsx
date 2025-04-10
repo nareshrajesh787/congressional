@@ -19,7 +19,7 @@ const WelcomePage: React.FC = () => {
           <div className="flex flex-col items-center justify-center w-full max-w-md text-center px-4">
             <IonText>
               <h1 className="text-6xl outfit font-bold mb-8 text-[var(--ion-color-primary)] tracking-tight">Insight</h1>
-              <p className="text-[var(--ion-text-color)] text-lg mb-12">Your personal AI assistant</p>
+              <p className="text-[var(--ion-text-color)] text-lg mb-12">A simple, easy to use emotion tracker</p>
             </IonText>
             <div className="space-y-4 w-full max-w-[280px]">
               <button
