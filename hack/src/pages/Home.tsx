@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   IonContent,
   IonHeader,
@@ -6,7 +6,9 @@ import {
   IonTitle,
   IonToolbar,
   IonTextarea,
+  IonToast,
 } from '@ionic/react';
+import { Preferences } from '@capacitor/preferences';
 
 interface EmotionCategory {
   name: string;
@@ -75,8 +77,37 @@ const Home: React.FC = () => {
   const [currentCategory, setCurrentCategory] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const [context, setContext] = useState('');
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [canSubmit, setCanSubmit] = useState(true);
+  const [timeRemaining, setTimeRemaining] = useState<number | null>(null);
+
+  useEffect(() => {
+    checkLastSubmission();
+  }, []);
+
+  const checkLastSubmission = async () => {
+    const { value } = await Preferences.get({ key: 'lastSubmission' });
+    if (value) {
+      const lastSubmission = new Date(value);
+      const now = new Date();
+      const diffInMinutes = (now.getTime() - lastSubmission.getTime()) / (1000 * 60);
+      
+      if (diffInMinutes < 30) {
+        setCanSubmit(false);
+        const remaining = Math.ceil(30 - diffInMinutes);
+        setTimeRemaining(remaining);
+      } else {
+        setCanSubmit(true);
+      }
+    } else {
+      setCanSubmit(true);
+    }
+  };
 
   const handleEmotionSelect = (category: string, value: number) => {
+    if (isAnimating) return;
+
     setIsAnimating(true);
     const newSelectedEmotions = {
       ...selectedEmotions,
@@ -84,7 +115,6 @@ const Home: React.FC = () => {
     };
     setSelectedEmotions(newSelectedEmotions);
 
-    // Check if this was the last category
     const isLastCategory = Object.keys(newSelectedEmotions).length === emotionCategories.length;
     
     setTimeout(() => {
@@ -92,7 +122,36 @@ const Home: React.FC = () => {
         setCurrentCategory(prev => prev + 1);
       }
       setIsAnimating(false);
-    }, 200);
+    }, 150); 
+  };
+
+  const handleSubmit = async () => {
+    if (!canSubmit) return;
+
+    const now = new Date();
+    await Preferences.set({
+      key: 'lastSubmission',
+      value: now.toISOString()
+    });
+
+    // Reset form
+    setSelectedEmotions({});
+    setContext('');
+    setShowToast(true);
+    setToastMessage('Mood saved successfully!');
+    setCanSubmit(false);
+    setTimeRemaining(30);
+
+    const interval = setInterval(() => {
+      setTimeRemaining(prev => {
+        if (prev && prev <= 1) {
+          clearInterval(interval);
+          setCanSubmit(true);
+          return 0;
+        }
+        return prev ? prev - 1 : 0;
+      });
+    }, 60000);
   };
 
   const currentCategoryData = emotionCategories[currentCategory];
@@ -109,7 +168,6 @@ const Home: React.FC = () => {
       </IonHeader>
       <IonContent className="ion-padding">
         <div className="max-w-md mx-auto">
-          {/* Progress Section */}
           <div className="mb-8">
             <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4">PROGRESS</h2>
             <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden p-4">
@@ -127,12 +185,11 @@ const Home: React.FC = () => {
             </div>
           </div>
 
-          {/* Current Category Section */}
           <div className="mb-8">
             <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4">CURRENT MOOD</h2>
             <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden">
               {!isComplete && (
-                <div className={`p-6 transition-opacity duration-300 ${isAnimating ? 'opacity-0' : 'opacity-100'}`}>
+                <div className={`p-6 transition-opacity duration-150 ${isAnimating ? 'opacity-0' : 'opacity-100'}`}>
                   <h3 className="text-xl font-medium text-[var(--ion-text-color)] outfit mb-6 text-center">
                     {currentCategoryData.name}
                   </h3>
@@ -142,20 +199,21 @@ const Home: React.FC = () => {
                       <button
                         key={emotion.label}
                         onClick={() => handleEmotionSelect(currentCategoryData.name, emotion.value)}
-                        className={`group flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-300 ${
+                        disabled={isAnimating}
+                        className={`group flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-150 ${
                           selectedEmotions[currentCategoryData.name] === emotion.value
                             ? 'scale-105'
                             : ''
                         }`}
                       >
-                        <span className={`text-3xl mb-1 transition-transform duration-300 ${
+                        <span className={`text-3xl mb-1 transition-transform duration-150 ${
                           selectedEmotions[currentCategoryData.name] === emotion.value
                             ? 'scale-105'
                             : 'group-hover:scale-105'
                         }`}>
                           {emotion.emoji}
                         </span>
-                        <span className={`text-[10px] font-medium transition-colors duration-300 outfit ${
+                        <span className={`text-[10px] font-medium transition-colors duration-150 outfit ${
                           selectedEmotions[currentCategoryData.name] === emotion.value
                             ? 'text-[var(--ion-color-primary)]'
                             : 'text-[var(--ion-color-medium)]'
@@ -168,7 +226,6 @@ const Home: React.FC = () => {
                 </div>
               )}
 
-              {/* Context Input */}
               {isComplete && (
                 <div className="p-6 transition-all duration-300 ease-in-out">
                   <h3 className="text-xl font-medium text-[var(--ion-text-color)] outfit mb-4 text-center">
@@ -207,16 +264,29 @@ const Home: React.FC = () => {
           {isComplete && (
             <div className="mb-8">
               <button
-                className="w-full py-4 px-6 bg-[var(--ion-color-primary)] text-[var(--ion-color-primary-contrast)] rounded-xl font-medium text-base outfit
-                  hover:bg-[var(--ion-color-primary-shade)] transition-all duration-300 transform hover:scale-[1.02]
-                  active:scale-[0.98] shadow-sm"
+                onClick={handleSubmit}
+                className={`w-full py-4 px-6 rounded-xl font-medium text-base outfit transition-all duration-300 transform
+                  ${canSubmit 
+                    ? 'bg-[var(--ion-color-primary)] text-[var(--ion-color-primary-contrast)] hover:bg-[var(--ion-color-primary-shade)] hover:scale-[1.02] active:scale-[0.98] shadow-sm'
+                    : 'bg-[var(--ion-color-medium)] text-[var(--ion-color-medium-contrast)] cursor-not-allowed'
+                  }`}
+                disabled={!canSubmit}
               >
-                Save My Mood
+                {canSubmit ? 'Save My Mood' : `Please wait ${timeRemaining} minutes`}
               </button>
             </div>
           )}
         </div>
       </IonContent>
+
+      <IonToast
+        isOpen={showToast}
+        onDidDismiss={() => setShowToast(false)}
+        message={toastMessage}
+        duration={3000}
+        position="bottom"
+        color="primary"
+      />
     </IonPage>
   );
 };

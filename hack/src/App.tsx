@@ -32,22 +32,33 @@ import { HomeIcon, ChartBarIcon, ChatBubbleLeftRightIcon, UserIcon } from '@hero
 import { HomeIcon as HomeIconSolid, ChartBarIcon as ChartBarIconSolid, ChatBubbleLeftRightIcon as ChatBubbleLeftRightIconSolid, UserIcon as UserIconSolid } from '@heroicons/react/24/solid';
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
+import { ThemeService } from './services/theme';
 
-/* Core & Theme CSS */
-import "@ionic/react/css/core.css";
-import "@ionic/react/css/normalize.css";
-import "@ionic/react/css/structure.css";
-import "@ionic/react/css/typography.css";
-import "@ionic/react/css/padding.css";
-import "@ionic/react/css/float-elements.css";
-import "@ionic/react/css/text-alignment.css";
-import "@ionic/react/css/text-transformation.css";
-import "@ionic/react/css/flex-utils.css";
-import "@ionic/react/css/display.css";
-import "@ionic/react/css/palettes/dark.system.css";
-import "./theme/variables.css";
+/* Core CSS required for Ionic components to work properly */
+import '@ionic/react/css/core.css';
 
-setupIonicReact();
+/* Basic CSS for apps built with Ionic */
+import '@ionic/react/css/normalize.css';
+import '@ionic/react/css/structure.css';
+import '@ionic/react/css/typography.css';
+
+/* Optional CSS utils that can be commented out */
+import '@ionic/react/css/padding.css';
+import '@ionic/react/css/float-elements.css';
+import '@ionic/react/css/text-alignment.css';
+import '@ionic/react/css/text-transformation.css';
+import '@ionic/react/css/flex-utils.css';
+import '@ionic/react/css/display.css';
+
+/* Theme variables */
+import './theme/variables.css';
+
+setupIonicReact({
+  mode: 'ios'
+});
+
+// Initialize theme when app starts
+ThemeService.initializeTheme();
 
 const App: React.FC = () => (
   <IonApp>

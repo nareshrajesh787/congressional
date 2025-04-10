@@ -6,7 +6,7 @@ import { IonContent, IonPage, IonText, IonHeader, IonToolbar } from '@ionic/reac
 const WelcomePage: React.FC = () => {
   const router = useIonRouter();
   const loginNavigate = () => {
-    router.push('/Home');
+    router.push('/login');
   };
   const signUpNavigate = () => {
     router.push('/signup');

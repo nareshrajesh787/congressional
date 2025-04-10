@@ -7,41 +7,30 @@ import {
   IonToolbar,
   IonIcon,
   useIonViewWillEnter,
+  IonList,
+  IonItem,
+  IonLabel,
+  IonSelect,
+  IonSelectOption,
 } from '@ionic/react';
 import { logOutOutline, moonOutline, trashOutline, sunnyOutline, contrastOutline } from 'ionicons/icons';
 import { useIonRouter } from '@ionic/react';
-
-type ThemePreference = 'light' | 'dark' | 'auto';
+import { Preferences } from '@capacitor/preferences';
+import { ThemeService } from '../services/theme';
 
 const Settings: React.FC = () => {
   const router = useIonRouter();
-  const [themePreference, setThemePreference] = useState<ThemePreference>('auto');
+  const [theme, setTheme] = useState<string>('auto');
 
   useIonViewWillEnter(() => {
-    const savedTheme = localStorage.getItem('themePreference') as ThemePreference;
-    if (savedTheme) {
-      setThemePreference(savedTheme);
-      applyTheme(savedTheme);
-    } else {
-      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setThemePreference('auto');
-      document.documentElement.setAttribute('data-theme', systemPrefersDark ? 'dark' : 'light');
-    }
+    ThemeService.getTheme().then(savedTheme => {
+      setTheme(savedTheme);
+    });
   });
 
-  const applyTheme = (theme: ThemePreference) => {
-    if (theme === 'auto') {
-      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.setAttribute('data-theme', systemPrefersDark ? 'dark' : 'light');
-    } else {
-      document.documentElement.setAttribute('data-theme', theme);
-    }
-    localStorage.setItem('themePreference', theme);
-  };
-
-  const handleThemeChange = (theme: ThemePreference) => {
-    setThemePreference(theme);
-    applyTheme(theme);
+  const handleThemeChange = async (newTheme: string) => {
+    setTheme(newTheme);
+    await ThemeService.setTheme(newTheme);
   };
 
   const handleLogout = () => {
@@ -70,56 +59,36 @@ const Settings: React.FC = () => {
             <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden border border-[var(--ion-card-border-color)]">
               <div className="p-4 border-b border-[var(--ion-border-color)]">
                 <h3 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-3">Theme</h3>
-                <div className="space-y-2">
+                <div className="flex space-x-2">
                   <button
                     onClick={() => handleThemeChange('light')}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl transition-colors duration-200 ${
-                      themePreference === 'light' 
-                        ? 'bg-[var(--ion-color-primary)]/10' 
-                        : 'hover:bg-[var(--ion-color-light)]'
+                    className={`p-2 rounded-lg transition-all duration-200 ${
+                      theme === 'light' 
+                        ? 'bg-[var(--ion-color-primary)] text-white' 
+                        : 'bg-[var(--ion-color-light)] text-[var(--ion-color-medium)]'
                     }`}
                   >
-                    <div className="flex items-center space-x-3">
-                      <IonIcon icon={sunnyOutline} className="w-5 h-5 text-[var(--ion-color-medium)]" />
-                      <span className="text-[var(--ion-text-color)] outfit">Light</span>
-                    </div>
-                    {themePreference === 'light' && (
-                      <div className="w-2 h-2 rounded-full bg-[var(--ion-color-primary)]" />
-                    )}
+                    <IonIcon icon={sunnyOutline} className="text-xl" />
                   </button>
-
                   <button
                     onClick={() => handleThemeChange('dark')}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl transition-colors duration-200 ${
-                      themePreference === 'dark' 
-                        ? 'bg-[var(--ion-color-primary)]/10' 
-                        : 'hover:bg-[var(--ion-color-light)]'
+                    className={`p-2 rounded-lg transition-all duration-200 ${
+                      theme === 'dark' 
+                        ? 'bg-[var(--ion-color-primary)] text-white' 
+                        : 'bg-[var(--ion-color-light)] text-[var(--ion-color-medium)]'
                     }`}
                   >
-                    <div className="flex items-center space-x-3">
-                      <IonIcon icon={moonOutline} className="w-5 h-5 text-[var(--ion-color-medium)]" />
-                      <span className="text-[var(--ion-text-color)] outfit">Dark</span>
-                    </div>
-                    {themePreference === 'dark' && (
-                      <div className="w-2 h-2 rounded-full bg-[var(--ion-color-primary)]" />
-                    )}
+                    <IonIcon icon={moonOutline} className="text-xl" />
                   </button>
-
                   <button
                     onClick={() => handleThemeChange('auto')}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl transition-colors duration-200 ${
-                      themePreference === 'auto' 
-                        ? 'bg-[var(--ion-color-primary)]/10' 
-                        : 'hover:bg-[var(--ion-color-light)]'
+                    className={`p-2 rounded-lg transition-all duration-200 ${
+                      theme === 'auto' 
+                        ? 'bg-[var(--ion-color-primary)] text-white' 
+                        : 'bg-[var(--ion-color-light)] text-[var(--ion-color-medium)]'
                     }`}
                   >
-                    <div className="flex items-center space-x-3">
-                      <IonIcon icon={contrastOutline} className="w-5 h-5 text-[var(--ion-color-medium)]" />
-                      <span className="text-[var(--ion-text-color)] outfit">Auto</span>
-                    </div>
-                    {themePreference === 'auto' && (
-                      <div className="w-2 h-2 rounded-full bg-[var(--ion-color-primary)]" />
-                    )}
+                    <IonIcon icon={contrastOutline} className="text-xl" />
                   </button>
                 </div>
               </div>
