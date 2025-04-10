@@ -187,7 +187,16 @@ const Home: React.FC = () => {
 
           <div className="mb-8">
             <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4">CURRENT MOOD</h2>
-            <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden">
+            <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden relative">
+              {!canSubmit && (
+                <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center">
+                  <div className="text-center p-6">
+                    <h3 className="text-xl font-medium text-white outfit mb-2">Time Remaining</h3>
+                    <p className="text-4xl font-bold text-white outfit">{timeRemaining} minutes</p>
+                    <p className="text-sm text-white/80 outfit mt-2">Please wait before submitting again</p>
+                  </div>
+                </div>
+              )}
               {!isComplete && (
                 <div className={`p-6 transition-opacity duration-150 ${isAnimating ? 'opacity-0' : 'opacity-100'}`}>
                   <h3 className="text-xl font-medium text-[var(--ion-text-color)] outfit mb-6 text-center">
