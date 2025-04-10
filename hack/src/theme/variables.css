@@ -4,10 +4,131 @@ http://ionicframework.com/docs/theming/ */
 /* src/pages/WelcomePage.css */
 
 :root {
-  --ion-background-color:#fcf3e4;
-  --ion-color-primary: #65372a;
+  /* Primary Colors */
+  --ion-color-primary: #4CAF50;
+  --ion-color-primary-rgb: 76, 175, 80;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #439a46;
+  --ion-color-primary-tint: #5eb762;
+
+  /* Secondary Colors */
+  --ion-color-secondary: #2196F3;
+  --ion-color-secondary-rgb: 33, 150, 243;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #1e85d6;
+  --ion-color-secondary-tint: #37a1f4;
+
+  /* Background Colors */
+  --ion-background-color: #f5f5f5;
+  --ion-background-color-rgb: 245, 245, 245;
+  --ion-background-color-shade: #d8d8d8;
+  --ion-background-color-tint: #f6f6f6;
+
+  /* Text Colors */
+  --ion-text-color: #2c3e50;
+  --ion-text-color-rgb: 44, 62, 80;
+  --ion-text-color-shade: #273747;
+  --ion-text-color-tint: #415161;
+
+  /* Success Colors */
+  --ion-color-success: #4CAF50;
+  --ion-color-success-rgb: 76, 175, 80;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #439a46;
+  --ion-color-success-tint: #5eb762;
+
+  /* Warning Colors */
+  --ion-color-warning: #FFC107;
+  --ion-color-warning-rgb: 255, 193, 7;
+  --ion-color-warning-contrast: #000000;
+  --ion-color-warning-contrast-rgb: 0, 0, 0;
+  --ion-color-warning-shade: #e0aa06;
+  --ion-color-warning-tint: #ffc720;
+
+  /* Danger Colors */
+  --ion-color-danger: #f44336;
+  --ion-color-danger-rgb: 244, 67, 54;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #d73b30;
+  --ion-color-danger-tint: #f5564a;
+
+  /* Medium Colors */
+  --ion-color-medium: #92949c;
+  --ion-color-medium-rgb: 146, 148, 156;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #808289;
+  --ion-color-medium-tint: #9d9fa6;
+
+  /* Light Colors */
+  --ion-color-light: #f4f5f8;
+  --ion-color-light-rgb: 244, 245, 248;
+  --ion-color-light-contrast: #000000;
+  --ion-color-light-contrast-rgb: 0, 0, 0;
+  --ion-color-light-shade: #d7d8da;
+  --ion-color-light-tint: #f5f6f9;
+
+  /* Dark Colors */
+  --ion-color-dark: #2c3e50;
+  --ion-color-dark-rgb: 44, 62, 80;
+  --ion-color-dark-contrast: #ffffff;
+  --ion-color-dark-contrast-rgb: 255, 255, 255;
+  --ion-color-dark-shade: #273747;
+  --ion-color-dark-tint: #415161;
+
+  /* Additional UI Colors */
+  --ion-border-color: #e0e0e0;
+  --ion-box-shadow-color: rgba(0, 0, 0, 0.1);
+  --ion-backdrop-color: rgba(0, 0, 0, 0.5);
+  --ion-backdrop-opacity: 0.5;
+  --ion-overlay-background-color: var(--ion-background-color);
+
+  /* Tab Bar Colors */
+  --ion-tab-bar-background: #ffffff;
+  --ion-tab-bar-background-focused: #f8f9fa;
+  --ion-tab-bar-border-color: #e0e0e0;
+  --ion-tab-bar-color: #92949c;
+  --ion-tab-bar-color-selected: #4CAF50;
+
+  /* Toolbar Colors */
+  --ion-toolbar-background: #ffffff;
+  --ion-toolbar-border-color: #e0e0e0;
+  --ion-toolbar-color: #2c3e50;
+  --ion-toolbar-segment-color: #92949c;
+  --ion-toolbar-segment-color-checked: #4CAF50;
+  --ion-toolbar-segment-background: #f4f5f8;
+  --ion-toolbar-segment-background-checked: #e8f5e9;
+  --ion-toolbar-segment-indicator-color: #4CAF50;
+
+  /* Item Colors */
+  --ion-item-background: #ffffff;
+  --ion-item-border-color: #e0e0e0;
+  --ion-item-color: #2c3e50;
+  --ion-placeholder-color: #92949c;
 }
 
+/* Dark Mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-background-color: #1a1a1a;
+    --ion-background-color-rgb: 26, 26, 26;
+    --ion-text-color: #ffffff;
+    --ion-text-color-rgb: 255, 255, 255;
+    --ion-border-color: #333333;
+    --ion-box-shadow-color: rgba(0, 0, 0, 0.3);
+    --ion-tab-bar-background: #1a1a1a;
+    --ion-tab-bar-background-focused: #2a2a2a;
+    --ion-tab-bar-border-color: #333333;
+    --ion-toolbar-background: #1a1a1a;
+    --ion-toolbar-border-color: #333333;
+    --ion-item-background: #1a1a1a;
+    --ion-item-border-color: #333333;
+  }
+}
 
 .outfit {
   font-family: "Recursive", sans-serif;

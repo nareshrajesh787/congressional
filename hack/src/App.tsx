@@ -42,53 +42,51 @@ setupIonicReact();
 const App: React.FC = () => (
   <IonApp>
     <IonReactRouter>
-      <IonRouterOutlet id="outside-tabs">
+      <IonRouterOutlet>
         <Route exact path="/welcome">
           <WelcomePage />
         </Route>
+        <Route exact path="/signin">
+          <LoginPage />
+        </Route>
+        <Route exact path="/signup">
+          <SignUpPage />
+        </Route>
+        <IonTabs>
+          <IonRouterOutlet>
+            <Route exact path="/Analytics">
+              <Analytics />
+            </Route>
+            <Route exact path="/Home">
+              <Home />
+            </Route>
+            <Route exact path="/Settings">
+              <Settings />
+            </Route>
+            <Route exact path="/">
+              <Redirect to="/welcome" />
+            </Route>
+          </IonRouterOutlet>
+
+          <IonTabBar slot="bottom">
+            <IonTabButton tab="Analytics" href="/Analytics">
+              <IonIcon aria-hidden="true" icon={barChart} />
+            </IonTabButton>
+            <IonTabButton tab="Music" href="/Analytics">
+              <IonIcon aria-hidden="true" icon={musicalNote} />
+            </IonTabButton>
+            <IonTabButton tab="Home" href="/Home">
+              <IonIcon aria-hidden="true" icon={home} />
+            </IonTabButton>
+            <IonTabButton tab="Tasks" href="/Analytics">
+              <IonIcon aria-hidden="true" icon={checkbox} />
+            </IonTabButton>
+            <IonTabButton tab="Settings" href="/Settings">
+              <IonIcon aria-hidden="true" icon={settings} />
+            </IonTabButton>
+          </IonTabBar>
+        </IonTabs>
       </IonRouterOutlet>
-
-      <IonTabs>
-        <IonRouterOutlet id="main">
-          <Route exact path="/Analytics">
-            <Analytics />
-          </Route>
-          <Route exact path="/Home">
-            <Home />
-          </Route>
-          <Route exact path="/signin">
-            <LoginPage />
-          </Route>
-          <Route exact path="/signup">
-            <SignUpPage />
-          </Route>
-          <Route exact path="/Settings">
-            <Settings />
-          </Route>
-          {/* Redirecting to /welcome by default */}
-          <Route exact path="/">
-            <Redirect to="/welcome" />
-          </Route>
-        </IonRouterOutlet>
-
-        <IonTabBar slot="bottom">
-          <IonTabButton tab="Analytics" href="/Analytics">
-            <IonIcon aria-hidden="true" icon={barChart} />
-          </IonTabButton>
-          <IonTabButton tab="Music" href="/Analytics">
-            <IonIcon aria-hidden="true" icon={musicalNote} />
-          </IonTabButton>
-          <IonTabButton tab="Home" href="/Home">
-            <IonIcon aria-hidden="true" icon={home} />
-          </IonTabButton>
-          <IonTabButton tab="Tasks" href="/Analytics">
-            <IonIcon aria-hidden="true" icon={checkbox} />
-          </IonTabButton>
-          <IonTabButton tab="Settings" href="/Settings">
-            <IonIcon aria-hidden="true" icon={settings} />
-          </IonTabButton>
-        </IonTabBar>
-      </IonTabs>
     </IonReactRouter>
   </IonApp>
 );
