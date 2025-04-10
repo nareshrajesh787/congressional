@@ -9,6 +9,7 @@ import {
   IonToast,
 } from '@ionic/react';
 import { Preferences } from '@capacitor/preferences';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 interface EmotionCategory {
   name: string;
@@ -84,6 +85,7 @@ const Home: React.FC = () => {
 
   useEffect(() => {
     checkLastSubmission();
+    scheduleNotifications();
   }, []);
 
   const checkLastSubmission = async () => {
@@ -103,6 +105,133 @@ const Home: React.FC = () => {
     } else {
       setCanSubmit(true);
     }
+  };
+
+  const scheduleNotifications = async () => {
+    try {
+      // Check if we're in a browser environment
+      if (window.matchMedia('(display-mode: browser)').matches) {
+        if (!("Notification" in window)) {
+          console.log("This browser does not support notifications");
+          return;
+        }
+
+        if (Notification.permission !== "granted") {
+          console.log("Notification permission not granted");
+          return;
+        }
+
+        // Define notification times (9 AM, 5 PM, 8 PM)
+        const notificationTimes = [
+          { hour: 9, minute: 0 },  // 9 AM
+          { hour: 17, minute: 0 }, // 5 PM
+          { hour: 20, minute: 0 }  // 8 PM
+        ];
+
+        const now = new Date();
+
+        // Schedule notifications for each time
+        notificationTimes.forEach((time, index) => {
+          const targetTime = new Date();
+          targetTime.setHours(time.hour);
+          targetTime.setMinutes(time.minute);
+          targetTime.setSeconds(0);
+
+          // If the target time has already passed today, schedule for tomorrow
+          if (targetTime < now) {
+            targetTime.setDate(targetTime.getDate() + 1);
+          }
+
+          const timeUntilNotification = targetTime.getTime() - now.getTime();
+          
+          setTimeout(() => {
+            new Notification('Time to check in!', {
+              body: 'How are you feeling right now?',
+              icon: '/favicon.ico'
+            });
+            // Schedule the next day's notification
+            scheduleNextDayNotification(time.hour, time.minute);
+          }, timeUntilNotification);
+
+          console.log(`Browser notification scheduled for ${time.hour}:${time.minute.toString().padStart(2, '0')} at:`, targetTime.toLocaleString());
+        });
+      } else {
+        // Use Capacitor Local Notifications for native apps
+        const permission = await LocalNotifications.requestPermissions();
+        if (permission.display !== 'granted') {
+          console.log('Notification permission not granted');
+          return;
+        }
+
+        // Cancel any existing notifications
+        await LocalNotifications.cancel({ notifications: [{ id: 1 }, { id: 2 }, { id: 3 }] });
+
+        // Define notification times (9 AM, 5 PM, 8 PM)
+        const notificationTimes = [
+          { hour: 9, minute: 0, id: 1 },  // 9 AM
+          { hour: 17, minute: 0, id: 2 }, // 5 PM
+          { hour: 20, minute: 0, id: 3 }  // 8 PM
+        ];
+
+        const now = new Date();
+
+        // Schedule notifications for each time
+        for (const time of notificationTimes) {
+          const targetTime = new Date();
+          targetTime.setHours(time.hour);
+          targetTime.setMinutes(time.minute);
+          targetTime.setSeconds(0);
+
+          // If the target time has already passed today, schedule for tomorrow
+          if (targetTime < now) {
+            targetTime.setDate(targetTime.getDate() + 1);
+          }
+
+          await LocalNotifications.schedule({
+            notifications: [
+              {
+                id: time.id,
+                title: 'Time to check in!',
+                body: 'How are you feeling right now?',
+                schedule: {
+                  at: targetTime,
+                  allowWhileIdle: true,
+                  repeats: true,
+                  every: 'day'
+                },
+                sound: 'default',
+                smallIcon: 'ic_launcher_foreground',
+                iconColor: '#488AFF',
+              },
+            ],
+          });
+
+          console.log(`Native notification scheduled for ${time.hour}:${time.minute.toString().padStart(2, '0')} at:`, targetTime.toLocaleString());
+        }
+      }
+    } catch (error) {
+      console.error('Error scheduling notification:', error);
+    }
+  };
+
+  // Helper function for browser notifications to schedule next day
+  const scheduleNextDayNotification = (hour: number, minute: number) => {
+    const targetTime = new Date();
+    targetTime.setDate(targetTime.getDate() + 1);
+    targetTime.setHours(hour);
+    targetTime.setMinutes(minute);
+    targetTime.setSeconds(0);
+
+    const timeUntilNotification = targetTime.getTime() - new Date().getTime();
+    
+    setTimeout(() => {
+      new Notification('Time to check in!', {
+        body: 'How are you feeling right now?',
+        icon: '/favicon.ico'
+      });
+      // Schedule the next day's notification
+      scheduleNextDayNotification(hour, minute);
+    }, timeUntilNotification);
   };
 
   const handleEmotionSelect = (category: string, value: number) => {

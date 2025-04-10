@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Redirect, Route } from "react-router-dom";
 import {
   IonApp,
@@ -33,6 +33,7 @@ import { HomeIcon as HomeIconSolid, ChartBarIcon as ChartBarIconSolid, ChatBubbl
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
 import { ThemeService } from './services/theme';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -60,61 +61,114 @@ setupIonicReact({
 // Initialize theme when app starts
 ThemeService.initializeTheme();
 
-const App: React.FC = () => (
-  <IonApp>
-    <IonReactRouter>
-      <IonRouterOutlet>
-        <Route exact path="/welcome">
-          <WelcomePage />
-        </Route>
-        <Route exact path="/signin">
-          <LoginPage />
-        </Route>
-        <Route exact path="/signup">
-          <SignUpPage />
-        </Route>
-        <Route exact path="/">
-          <Redirect to="/welcome" />
-        </Route>
-        <IonTabs>
-          <IonRouterOutlet>
-            <Route exact path="/Analytics">
-              <Analytics />
-            </Route>
-            <Route exact path="/home">
-              <Home />
-            </Route>
-            <Route exact path="/Settings">
-              <Settings />
-            </Route>
-          </IonRouterOutlet>
+const App: React.FC = () => {
+  useEffect(() => {
+    const initializeNotifications = async () => {
+      try {
+        // Check if we're in a browser environment
+        if (window.matchMedia('(display-mode: browser)').matches) {
+          // Use browser notifications
+          if (!("Notification" in window)) {
+            console.log("This browser does not support notifications");
+            return;
+          }
 
-          <IonTabBar slot="bottom" className="bg-[#f8fafc] dark:bg-[#1a1a1a] border-t border-gray-200 dark:border-gray-700">
-            <IonTabButton tab="home" href="/home" className="text-gray-400 dark:text-gray-500">
-              <div className="flex items-center justify-center">
-                <HomeIcon className="w-6 h-6 tab-icon-outline" />
-                <HomeIconSolid className="w-6 h-6 tab-icon-solid hidden" />
-              </div>
-            </IonTabButton>
+          // Check if permission is already granted
+          if (Notification.permission === "granted") {
+            console.log('Notification permission already granted');
+            return;
+          }
 
-            <IonTabButton tab="insights" href="/Analytics" className="text-gray-400 dark:text-gray-500">
-              <div className="flex items-center justify-center">
-                <ChartBarIcon className="w-6 h-6 tab-icon-outline" />
-                <ChartBarIconSolid className="w-6 h-6 tab-icon-solid hidden" />
-              </div>
-            </IonTabButton>
+          // Request permission
+          const permission = await Notification.requestPermission();
+          if (permission === "granted") {
+            console.log('Notification permission granted');
+            // Schedule a test notification
+            new Notification('Time to check in!', {
+              body: 'How are you feeling right now?',
+              icon: '/favicon.ico'
+            });
+          }
+        } else {
+          // Use Capacitor Local Notifications for native apps
+          await LocalNotifications.register();
+          const permissionStatus = await LocalNotifications.checkPermissions();
+          
+          if (permissionStatus.display !== 'granted') {
+            const permission = await LocalNotifications.requestPermissions();
+            if (permission.display === 'granted') {
+              console.log('Notification permission granted');
+            } else {
+              console.log('Notification permission denied');
+            }
+          } else {
+            console.log('Notification permission already granted');
+          }
+        }
+      } catch (error) {
+        console.error('Error initializing notifications:', error);
+      }
+    };
 
-            <IonTabButton tab="settings" href="/Settings" className="text-gray-400 dark:text-gray-500">
-              <div className="flex items-center justify-center">
-                <UserIcon className="w-6 h-6 tab-icon-outline" />
-                <UserIconSolid className="w-6 h-6 tab-icon-solid hidden" />
-              </div>
-            </IonTabButton>
-          </IonTabBar>
-        </IonTabs>
-      </IonRouterOutlet>
-    </IonReactRouter>
-  </IonApp>
-);
+    initializeNotifications();
+  }, []);
+
+  return (
+    <IonApp>
+      <IonReactRouter>
+        <IonRouterOutlet>
+          <Route exact path="/welcome">
+            <WelcomePage />
+          </Route>
+          <Route exact path="/signin">
+            <LoginPage />
+          </Route>
+          <Route exact path="/signup">
+            <SignUpPage />
+          </Route>
+          <Route exact path="/">
+            <Redirect to="/welcome" />
+          </Route>
+          <IonTabs>
+            <IonRouterOutlet>
+              <Route exact path="/Analytics">
+                <Analytics />
+              </Route>
+              <Route exact path="/home">
+                <Home />
+              </Route>
+              <Route exact path="/Settings">
+                <Settings />
+              </Route>
+            </IonRouterOutlet>
+
+            <IonTabBar slot="bottom" className="bg-[#f8fafc] dark:bg-[#1a1a1a] border-t border-gray-200 dark:border-gray-700">
+              <IonTabButton tab="home" href="/home" className="text-gray-400 dark:text-gray-500">
+                <div className="flex items-center justify-center">
+                  <HomeIcon className="w-6 h-6 tab-icon-outline" />
+                  <HomeIconSolid className="w-6 h-6 tab-icon-solid hidden" />
+                </div>
+              </IonTabButton>
+
+              <IonTabButton tab="insights" href="/Analytics" className="text-gray-400 dark:text-gray-500">
+                <div className="flex items-center justify-center">
+                  <ChartBarIcon className="w-6 h-6 tab-icon-outline" />
+                  <ChartBarIconSolid className="w-6 h-6 tab-icon-solid hidden" />
+                </div>
+              </IonTabButton>
+
+              <IonTabButton tab="settings" href="/Settings" className="text-gray-400 dark:text-gray-500">
+                <div className="flex items-center justify-center">
+                  <UserIcon className="w-6 h-6 tab-icon-outline" />
+                  <UserIconSolid className="w-6 h-6 tab-icon-solid hidden" />
+                </div>
+              </IonTabButton>
+            </IonTabBar>
+          </IonTabs>
+        </IonRouterOutlet>
+      </IonReactRouter>
+    </IonApp>
+  );
+};
 
 export default App;
