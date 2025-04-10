@@ -1,11 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { IonContent, IonPage, IonText, IonInput } from '@ionic/react';
+import { ThemeService } from '../services/theme';
 
 const LoginPage: React.FC = () => {
   const [isFocused, setIsFocused] = useState({
     email: false,
     password: false
   });
+
+  useEffect(() => {
+    ThemeService.initializeTheme();
+  }, []);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -16,7 +21,7 @@ const LoginPage: React.FC = () => {
     <IonPage>
       <IonContent className="ion-padding outfit" fullscreen>
         <div className="h-full flex flex-col items-center justify-center">
-          <div className="w-full max-w-md p-6 space-y-8 bg-[var(--ion-background-color)] rounded-2xl shadow-sm">
+          <div className="w-full max-w-md p-6 space-y-8 bg-[var(--ion-card-background)] rounded-2xl shadow-sm">
             <div className="text-center mb-6">
               <IonText>
                 <h2 className="text-2xl font-semibold text-[var(--ion-text-color)]">Welcome Back</h2>
@@ -29,19 +34,21 @@ const LoginPage: React.FC = () => {
                 <IonInput
                   type="email"
                   placeholder="Email"
-                  className="w-full rounded-xl outfit border border-gray-200 dark:border-gray-700 p-4 text-gray-800 dark:text-gray-200 bg-[#f8fafc] dark:bg-[#1a1a1a] 
-                    focus:border-[#0ea5e9] dark:focus:border-[#38bdf8] focus:ring-1 focus:ring-[#0ea5e9] dark:focus:ring-[#38bdf8] 
-                    transition-all duration-200 placeholder-gray-400 dark:placeholder-gray-500"
+                  className="w-full rounded-xl outfit border border-[var(--ion-border-color)] p-4 text-[var(--ion-text-color)] bg-[var(--ion-item-background)] 
+                    focus:border-[var(--ion-color-primary)] focus:ring-1 focus:ring-[var(--ion-color-primary)]
+                    transition-all duration-200 placeholder-[var(--ion-color-medium)]"
                   style={{
                     '--padding-start': '1rem',
                     '--padding-end': '1rem',
                     '--padding-top': '1rem',
                     '--padding-bottom': '1rem',
-                    '--background': 'transparent',
+                    '--background': 'var(--ion-item-background)',
                     '--border-radius': '12px',
                     '--border-width': '1px',
                     '--border-style': 'solid',
-                    '--border-color': 'var(--ion-color-medium)',
+                    '--border-color': 'var(--ion-border-color)',
+                    '--color': 'var(--ion-text-color)',
+                    '--placeholder-color': 'var(--ion-color-medium)',
                   }}
                   required
                   onFocus={() => setIsFocused({ ...isFocused, email: true })}
@@ -54,19 +61,21 @@ const LoginPage: React.FC = () => {
                 <IonInput
                   type="password"
                   placeholder="Password"
-                  className="w-full outfit rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-gray-800 dark:text-gray-200 bg-[#f8fafc] dark:bg-[#1a1a1a] 
-                    focus:border-[#0ea5e9] dark:focus:border-[#38bdf8] focus:ring-1 focus:ring-[#0ea5e9] dark:focus:ring-[#38bdf8] 
-                    transition-all duration-200 placeholder-gray-400 dark:placeholder-gray-500"
+                  className="w-full outfit rounded-xl border border-[var(--ion-border-color)] p-4 text-[var(--ion-text-color)] bg-[var(--ion-item-background)] 
+                    focus:border-[var(--ion-color-primary)] focus:ring-1 focus:ring-[var(--ion-color-primary)]
+                    transition-all duration-200 placeholder-[var(--ion-color-medium)]"
                   style={{
                     '--padding-start': '1rem',
                     '--padding-end': '1rem',
                     '--padding-top': '1rem',
                     '--padding-bottom': '1rem',
-                    '--background': 'transparent',
+                    '--background': 'var(--ion-item-background)',
                     '--border-radius': '12px',
                     '--border-width': '1px',
                     '--border-style': 'solid',
-                    '--border-color': 'var(--ion-color-medium)',
+                    '--border-color': 'var(--ion-border-color)',
+                    '--color': 'var(--ion-text-color)',
+                    '--placeholder-color': 'var(--ion-color-medium)',
                   }}
                   required
                   onFocus={() => setIsFocused({ ...isFocused, password: true })}

@@ -86,6 +86,15 @@ const Home: React.FC = () => {
   useEffect(() => {
     checkLastSubmission();
     scheduleNotifications();
+
+    // Set up interval to update time remaining
+    const interval = setInterval(() => {
+      if (!canSubmit) {
+        checkLastSubmission();
+      }
+    }, 60000); // Update every minute
+
+    return () => clearInterval(interval);
   }, []);
 
   const checkLastSubmission = async () => {
@@ -101,9 +110,11 @@ const Home: React.FC = () => {
         setTimeRemaining(remaining);
       } else {
         setCanSubmit(true);
+        setTimeRemaining(null);
       }
     } else {
       setCanSubmit(true);
+      setTimeRemaining(null);
     }
   };
 
