@@ -28,7 +28,8 @@ const SignUpPage: React.FC = () => {
               <div className={`relative transition-all duration-200 ${isFocused.name ? 'mb-1' : ''}`}>
                 <IonInput
                   type="text"
-                  placeholder="Full Name"
+                  name='username'
+                  placeholder="Username"
                   className="w-full rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-gray-800 dark:text-gray-200 bg-[#f8fafc] dark:bg-[#1a1a1a] 
                     focus:border-[#0ea5e9] outfit dark:focus:border-[#38bdf8] focus:ring-1 focus:ring-[#0ea5e9] dark:focus:ring-[#38bdf8] 
                     transition-all duration-200 placeholder-gray-400 dark:placeholder-gray-500"
@@ -53,6 +54,7 @@ const SignUpPage: React.FC = () => {
               <div className={`relative transition-all duration-200 ${isFocused.email ? 'mb-1' : ''}`}>
                 <IonInput
                   type="email"
+                  name='email'
                   placeholder="Email"
                   className="w-full rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-gray-800 dark:text-gray-200 bg-[#f8fafc] dark:bg-[#1a1a1a] 
                     focus:border-[#0ea5e9] outfit dark:focus:border-[#38bdf8] focus:ring-1 focus:ring-[#0ea5e9] dark:focus:ring-[#38bdf8] 
@@ -78,6 +80,7 @@ const SignUpPage: React.FC = () => {
               <div className={`relative transition-all duration-200 ${isFocused.password ? 'mb-1' : ''}`}>
                 <IonInput
                   type="password"
+                  name='password'
                   placeholder="Password"
                   className="w-full rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-gray-800 dark:text-gray-200 bg-[#f8fafc] dark:bg-[#1a1a1a] 
                     focus:border-[#0ea5e9] outfit dark:focus:border-[#38bdf8] focus:ring-1 focus:ring-[#0ea5e9] dark:focus:ring-[#38bdf8] 

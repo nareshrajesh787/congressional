@@ -11,10 +11,16 @@ import {
 import { IonReactRouter } from "@ionic/react-router";
 import {
   barChart,
+  barChartSharp,
   checkbox,
+  checkboxSharp,
   home,
+  homeSharp,
   musicalNote,
+  musicalNoteOutline,
+  musicalNoteSharp,
   settings,
+  settingsSharp,
 } from "ionicons/icons";
 import Analytics from "./pages/Analytics";
 import Home from "./pages/Home";
@@ -70,19 +76,19 @@ const App: React.FC = () => (
 
           <IonTabBar slot="bottom">
             <IonTabButton tab="Analytics" href="/Analytics">
-              <IonIcon aria-hidden="true" icon={barChart} />
+              <IonIcon aria-hidden="true" icon={barChartSharp} />
             </IonTabButton>
             <IonTabButton tab="Music" href="/Analytics">
-              <IonIcon aria-hidden="true" icon={musicalNote} />
+              <IonIcon aria-hidden="true" icon={musicalNoteSharp} />
             </IonTabButton>
             <IonTabButton tab="Home" href="/Home">
-              <IonIcon aria-hidden="true" icon={home} />
+              <IonIcon aria-hidden="true" icon={homeSharp} />
             </IonTabButton>
             <IonTabButton tab="Tasks" href="/Analytics">
-              <IonIcon aria-hidden="true" icon={checkbox} />
+              <IonIcon aria-hidden="true" icon={checkboxSharp} />
             </IonTabButton>
             <IonTabButton tab="Settings" href="/Settings">
-              <IonIcon aria-hidden="true" icon={settings} />
+              <IonIcon aria-hidden="true" icon={settingsSharp} />
             </IonTabButton>
           </IonTabBar>
         </IonTabs>
