@@ -1,12 +1,12 @@
 import React from 'react';
 import '../theme/variables.css';
 import { useIonRouter } from '@ionic/react';
-import { IonContent, IonPage, IonText } from '@ionic/react';
+import { IonContent, IonPage, IonText, IonHeader, IonToolbar } from '@ionic/react';
 
 const WelcomePage: React.FC = () => {
   const router = useIonRouter();
   const loginNavigate = () => {
-    router.push('/signin');
+    router.push('/Home');
   };
   const signUpNavigate = () => {
     router.push('/signup');
@@ -14,6 +14,7 @@ const WelcomePage: React.FC = () => {
 
   return (
     <IonPage>
+      
       <IonContent className="ion-padding outfit" fullscreen>
         <div className="h-full flex flex-col items-center justify-center bg-[var(--ion-background-color)]">
           <div className="flex flex-col items-center justify-center w-full max-w-md text-center px-4">

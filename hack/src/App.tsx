@@ -1,3 +1,4 @@
+import React from 'react';
 import { Redirect, Route } from "react-router-dom";
 import {
   IonApp,
@@ -6,6 +7,7 @@ import {
   IonTabBar,
   IonTabButton,
   IonTabs,
+  IonLabel,
   setupIonicReact,
 } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
@@ -26,6 +28,10 @@ import Analytics from "./pages/Analytics";
 import Home from "./pages/Home";
 import Settings from "./pages/Settings";
 import WelcomePage from "./pages/WelcomePage";
+import { HomeIcon, ChartBarIcon, ChatBubbleLeftRightIcon, UserIcon } from '@heroicons/react/24/outline';
+import { HomeIcon as HomeIconSolid, ChartBarIcon as ChartBarIconSolid, ChatBubbleLeftRightIcon as ChatBubbleLeftRightIconSolid, UserIcon as UserIconSolid } from '@heroicons/react/24/solid';
+import LoginPage from "./pages/LoginPage";
+import SignUpPage from "./pages/SignUpPage";
 
 /* Core & Theme CSS */
 import "@ionic/react/css/core.css";
@@ -40,8 +46,6 @@ import "@ionic/react/css/flex-utils.css";
 import "@ionic/react/css/display.css";
 import "@ionic/react/css/palettes/dark.system.css";
 import "./theme/variables.css";
-import LoginPage from "./pages/LoginPage";
-import SignUpPage from "./pages/SignUpPage";
 
 setupIonicReact();
 
@@ -58,37 +62,42 @@ const App: React.FC = () => (
         <Route exact path="/signup">
           <SignUpPage />
         </Route>
+        <Route exact path="/">
+          <Redirect to="/welcome" />
+        </Route>
         <IonTabs>
           <IonRouterOutlet>
             <Route exact path="/Analytics">
               <Analytics />
             </Route>
-            <Route exact path="/Home">
+            <Route exact path="/home">
               <Home />
             </Route>
             <Route exact path="/Settings">
               <Settings />
             </Route>
-            <Route exact path="/">
-              <Redirect to="/welcome" />
-            </Route>
           </IonRouterOutlet>
 
-          <IonTabBar slot="bottom">
-            <IonTabButton tab="Analytics" href="/Analytics">
-              <IonIcon aria-hidden="true" icon={barChartSharp} />
+          <IonTabBar slot="bottom" className="bg-[#f8fafc] dark:bg-[#1a1a1a] border-t border-gray-200 dark:border-gray-700">
+            <IonTabButton tab="home" href="/home" className="text-gray-400 dark:text-gray-500">
+              <div className="flex items-center justify-center">
+                <HomeIcon className="w-6 h-6 tab-icon-outline" />
+                <HomeIconSolid className="w-6 h-6 tab-icon-solid hidden" />
+              </div>
             </IonTabButton>
-            <IonTabButton tab="Music" href="/Analytics">
-              <IonIcon aria-hidden="true" icon={musicalNoteSharp} />
+
+            <IonTabButton tab="insights" href="/Analytics" className="text-gray-400 dark:text-gray-500">
+              <div className="flex items-center justify-center">
+                <ChartBarIcon className="w-6 h-6 tab-icon-outline" />
+                <ChartBarIconSolid className="w-6 h-6 tab-icon-solid hidden" />
+              </div>
             </IonTabButton>
-            <IonTabButton tab="Home" href="/Home">
-              <IonIcon aria-hidden="true" icon={homeSharp} />
-            </IonTabButton>
-            <IonTabButton tab="Tasks" href="/Analytics">
-              <IonIcon aria-hidden="true" icon={checkboxSharp} />
-            </IonTabButton>
-            <IonTabButton tab="Settings" href="/Settings">
-              <IonIcon aria-hidden="true" icon={settingsSharp} />
+
+            <IonTabButton tab="settings" href="/Settings" className="text-gray-400 dark:text-gray-500">
+              <div className="flex items-center justify-center">
+                <UserIcon className="w-6 h-6 tab-icon-outline" />
+                <UserIconSolid className="w-6 h-6 tab-icon-solid hidden" />
+              </div>
             </IonTabButton>
           </IonTabBar>
         </IonTabs>
