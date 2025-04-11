@@ -15,7 +15,6 @@ const LineChart: React.FC<LineChartProps> = ({ chartData }) => {
         type: "time",
         time: {
           unit: "hour", // Set the unit to 'hour' for hourly intervals
-          unitStepSize: 1, // Step size of 1 hour
           displayFormats: {
             hour: "h a", // Display time in hour:AM/PM format
           },
