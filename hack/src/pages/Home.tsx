@@ -21,7 +21,6 @@ import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 interface CapturedImage {
   id: string;
   timestamp: string;
-  imageData: string;
   emotions: Record<string, number>;
 }
 
@@ -40,6 +39,8 @@ const Home: React.FC = () => {
   >({});
   const [isEditingEmotions, setIsEditingEmotions] = useState(false);
   const [processingImage, setProcessingImage] = useState(false);
+  const [isCooldownActive, setIsCooldownActive] = useState(false);
+  const [remainingCooldownTime, setRemainingCooldownTime] = useState<number>(0);
 
   useEffect(() => {
     const loadModels = async () => {
@@ -56,6 +57,30 @@ const Home: React.FC = () => {
     };
 
     loadModels();
+  }, []);
+
+  useEffect(() => {
+    const checkCooldown = async () => {
+      const lastSubmissionTime = await Preferences.get({
+        key: "lastSubmissionTime",
+      });
+      if (lastSubmissionTime.value) {
+        const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
+        const cooldownTime = 30 * 60 * 1000; // 30 minutes in milliseconds
+        const remainingTime = cooldownTime - elapsedTime;
+
+        if (remainingTime > 0) {
+          setIsCooldownActive(true);
+          setRemainingCooldownTime(remainingTime);
+        } else {
+          setIsCooldownActive(false);
+          setRemainingCooldownTime(0);
+        }
+      }
+    };
+
+    const interval = setInterval(checkCooldown, 1000);
+    return () => clearInterval(interval);
   }, []);
 
   const generateUniqueId = () => {
@@ -164,42 +189,15 @@ const Home: React.FC = () => {
     }
   };
 
-  const pickImage = async () => {
-    try {
-      setProcessingImage(true);
-      const image = await Camera.getPhoto({
-        quality: 80,
-        allowEditing: true,
-        resultType: CameraResultType.DataUrl,
-        source: CameraSource.Photos,
-      });
-
-      if (image?.dataUrl) {
-        setPreviewImage(image.dataUrl);
-        setCurrentImageId(generateUniqueId());
-        const emotions = await analyzeImage(image.dataUrl);
-        if (emotions) {
-          setPreviewEmotions(emotions);
-          setShowPreview(true);
-        }
-      }
-    } catch (error: any) {
-      console.error("Error picking image:", error);
-      if (error?.message !== "User cancelled.") {
-        setShowToast(true);
-        setToastMessage("Could not pick image from gallery.");
-      }
-    } finally {
-      setProcessingImage(false);
-    }
-  };
-
   const saveImage = async () => {
     try {
+      if (!previewImage || !currentImageId) {
+        throw new Error("No image to save");
+      }
+
       const newImage: CapturedImage = {
         id: currentImageId,
         timestamp: new Date().toISOString(),
-        imageData: previewImage,
         emotions: previewEmotions,
       };
 
@@ -532,16 +530,16 @@ const Home: React.FC = () => {
             </div>
           </IonContent>
         </IonModal>
-      </IonContent>
 
-      <IonToast
-        isOpen={showToast}
-        onDidDismiss={() => setShowToast(false)}
-        message={toastMessage}
-        duration={3000}
-        position="bottom"
-        color="primary"
-      />
+        <IonToast
+          isOpen={showToast}
+          onDidDismiss={() => setShowToast(false)}
+          message={toastMessage}
+          duration={3000}
+          position="bottom"
+          color="primary"
+        />
+      </IonContent>
     </IonPage>
   );
 };
