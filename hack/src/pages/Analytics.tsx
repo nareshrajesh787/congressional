@@ -73,7 +73,9 @@ const Analytics: React.FC = () => {
       </IonHeader>
 
       <IonContent className="ion-padding">
-        <h2 className="text-xl font-semibold mb-2">Average Mood</h2>
+        <h2 className="text-xl font-medium text-[var(--ion-text-color)] outfit">
+          Average Mood
+        </h2>
         <IonList>
           {Object.entries(average).map(([category, avg]) => (
             <IonItem key={category}>
@@ -84,7 +86,9 @@ const Analytics: React.FC = () => {
           ))}
         </IonList>
 
-        <h2 className="text-xl font-semibold mt-6 mb-2">History</h2>
+        <h2 className="text-xl font-medium text-[var(--ion-text-color)] outfit">
+          History
+        </h2>
         {entry
           .slice()
           .reverse()
