@@ -91,7 +91,6 @@ const App: React.FC = () => {
           }
         } else {
           // Use Capacitor Local Notifications for native apps
-          await LocalNotifications.register();
           const permissionStatus = await LocalNotifications.checkPermissions();
           
           if (permissionStatus.display !== 'granted') {
