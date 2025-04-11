@@ -196,26 +196,92 @@ const Home: React.FC = () => {
             </p>
           </div>
 
-          <div className="mb-12">
-            <div className="bg-[var(--ion-background-secondary)] rounded-3xl shadow-sm overflow-hidden">
-              <div className="aspect-square bg-[var(--ion-color-light)] flex items-center justify-center">
+            <div className={`mb-12 ${processingImage ? 'blur-sm' : ''}`}>
+              <div className={`bg-[var(--ion-background-secondary)] rounded-3xl shadow-sm overflow-hidden ${processingImage ? 'blur-sm' : ''}`}>
+              <div className="aspect-square bg-[var(--ion-color-light)] flex items-center justify-center relative">
+                {processingImage && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 text-white text-lg font-medium">
+                  {(() => {
+                  const [remainingTimeMessage, setRemainingTimeMessage] = useState('Calculating...');
+                  useEffect(() => {
+                    const interval = setInterval(async () => {
+                    const lastSubmissionTime = await Preferences.get({ key: 'lastSubmissionTime' });
+                    if (lastSubmissionTime.value) {
+                      const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
+                      const remainingTime = 30 * 60 * 1000 - elapsedTime;
+                      if (remainingTime > 0) {
+                      const minutes = Math.floor(remainingTime / 60000);
+                      const seconds = Math.floor((remainingTime % 60000) / 1000);
+                      setRemainingTimeMessage(`Time remaining: ${minutes}m ${seconds}s`);
+                      } else {
+                      setRemainingTimeMessage('');
+                      clearInterval(interval);
+                      }
+                    }
+                    }, 1000);
+                    return () => clearInterval(interval);
+                  }, []);
+                  return remainingTimeMessage;
+                  })()}
+                </div>
+                )}
                 <div className="text-center">
-                  <div className="text-6xl mb-6 ">📸</div>
-                  <p className="text-base text-[var(--ion-color-medium)] outfit mb-8">
-                    Ready to capture your emotions?
-                  </p>
-                  <IonButton
-                    onClick={captureImage}
-                    className="w-48 outfit"
-                    disabled={processingImage}
-                    size="large"
-                  >
-                    {processingImage ? 'Processing...' : 'Take Photo'}
-                  </IonButton>
+                <div className="text-6xl mb-6">📸</div>
+                <p className="text-base text-[var(--ion-color-medium)] outfit mb-8">
+                  Ready to capture your emotions?
+                </p>
+                <IonButton
+                  onClick={captureImage}
+                  className="w-48 outfit"
+                  disabled={processingImage || (() => {
+                    const [isDisabled, setIsDisabled] = useState(false);
+
+                    useEffect(() => {
+                      const checkLastSubmissionTime = async () => {
+                        const lastSubmissionTime = await Preferences.get({ key: 'lastSubmissionTime' });
+                        if (lastSubmissionTime.value) {
+                          const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
+                          const remainingTime = 30 * 60 * 1000 - elapsedTime;
+                          setIsDisabled(remainingTime > 0);
+                        }
+                      };
+                      checkLastSubmissionTime();
+                    }, []);
+
+                    return isDisabled;
+                  })()}
+                  size="large"
+                >
+                  {processingImage ? 'Processing...' : 'Take Photo'}
+                </IonButton>
+                <p className="text-sm text-[var(--ion-color-medium)] mt-4">
+                  {(() => {
+                  const [remainingTimeMessage, setRemainingTimeMessage] = useState('');
+                  useEffect(() => {
+                    const interval = setInterval(async () => {
+                    const lastSubmissionTime = await Preferences.get({ key: 'lastSubmissionTime' });
+                    if (lastSubmissionTime.value) {
+                      const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
+                      const remainingTime = 30 * 60 * 1000 - elapsedTime;
+                      if (remainingTime > 0) {
+                      const minutes = Math.floor(remainingTime / 60000);
+                      const seconds = Math.floor((remainingTime % 60000) / 1000);
+                      setRemainingTimeMessage(`Time remaining: ${minutes}m ${seconds}s`);
+                      } else {
+                      setRemainingTimeMessage('');
+                      clearInterval(interval);
+                      }
+                    }
+                    }, 1000);
+                    return () => clearInterval(interval);
+                  }, []);
+                  return remainingTimeMessage;
+                  })()}
+                </p>
                 </div>
               </div>
+              </div>
             </div>
-          </div>
 
          
         </div>
@@ -323,12 +389,36 @@ const Home: React.FC = () => {
                   Cancel
                 </IonButton>
                 <IonButton
-                  onClick={() => {
+                  onClick={async () => {
                     saveImage();
                     setIsEditingEmotions(false);
+                    await Preferences.set({ key: 'lastSubmissionTime', value: Date.now().toString() });
                   }}
                   className="w-full"
-                  disabled={!previewImage}
+                  disabled={!previewImage || (() => {
+                    let isDisabled = false;
+                    Preferences.get({ key: 'lastSubmissionTime' }).then((lastSubmissionTime) => {
+                      if (lastSubmissionTime.value) {
+                        const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
+                        useEffect(() => {
+                          const blurElement = document.querySelector('.bg-[var(--ion-background-secondary)]');
+                          if (blurElement) {
+                            blurElement.classList.add('blur-sm');
+                            setTimeout(() => {
+                              blurElement.classList.remove('blur-sm');
+                            }, 2000); // Adjust the duration of the blur effect as needed
+                          }
+                        }, []);
+                        const remainingTime = 30 * 60 * 1000 - elapsedTime;
+                        if (remainingTime > 0) {
+                          isDisabled = true;
+                          setToastMessage(`Please wait ${Math.ceil(remainingTime / 60000)} minutes before submitting again.`);
+                            setProcessingImage(true);
+                        }
+                      }
+                    });
+                    return isDisabled;
+                  })()}
                 >
                   Submit & Save
                 </IonButton>
