@@ -256,16 +256,14 @@ const Home: React.FC = () => {
           <div className="mb-12">
             <div className="bg-[var(--ion-background-secondary)] rounded-3xl shadow-sm overflow-hidden">
               <div className="aspect-square bg-[var(--ion-color-light)] flex items-center justify-center relative">
-                {isCooldownActive && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                    <div className="text-center">
-                      <p className="text-4xl font-bold text-white">
-                        {Math.floor(remainingCooldownTime / 60000)}:{String(Math.floor((remainingCooldownTime % 60000) / 1000)).padStart(2, '0')}
-                      </p>
-                      <p className="text-sm text-white/80 mt-2">before taking another photo</p>
-                    </div>
+                <div className={`absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity duration-300 ${isCooldownActive ? 'opacity-100' : 'opacity-0'}`}>
+                  <div className="text-center">
+                    <p className="text-4xl font-bold text-white">
+                      {Math.floor(remainingCooldownTime / 60000)}:{String(Math.floor((remainingCooldownTime % 60000) / 1000)).padStart(2, '0')}
+                    </p>
+                    <p className="text-sm text-white/80 mt-2">before taking another photo</p>
                   </div>
-                )}
+                </div>
                 <div className={`text-center ${isCooldownActive ? 'blur-sm' : ''}`}>
                   <div className="text-6xl mb-6">📸</div>
                   <p className="text-base text-[var(--ion-color-medium)] outfit mb-8">
