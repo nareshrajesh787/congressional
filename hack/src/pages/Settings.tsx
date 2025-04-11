@@ -45,7 +45,7 @@ const Settings: React.FC = () => {
 
   return (
     <IonPage className="font-outfit">
-      <IonHeader className="bg-transparent">
+      <IonHeader className="bg-transparent" style={{padding: "env(safe-area-inset-bottom)"}}>
         <IonToolbar className="px-4">
           <div className="flex items-center justify-center w-full">
             <IonTitle className="text-xl font-medium text-[var(--ion-text-color)] outfit">Settings</IonTitle>

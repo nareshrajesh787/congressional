@@ -140,8 +140,7 @@ const App: React.FC = () => {
                 <Settings />
               </Route>
             </IonRouterOutlet>
-
-            <IonTabBar slot="bottom" className="bg-[#f8fafc] dark:bg-[#1a1a1a] border-t border-gray-200 dark:border-gray-700">
+            <IonTabBar style={{padding: "env(safe-area-inset-bottom)"}} slot="bottom" className="bg-[#f8fafc] dark:bg-[#1a1a1a] border-t border-gray-200 dark:border-gray-700">
               <IonTabButton tab="home" href="/home" className="text-gray-400 dark:text-gray-500">
                 <div className="flex items-center justify-center">
                   <HomeIcon className="w-6 h-6 tab-icon-outline" />
