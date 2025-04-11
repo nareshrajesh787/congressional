@@ -228,13 +228,13 @@ const Home: React.FC = () => {
             <div className="bg-[var(--ion-background-secondary)] rounded-3xl shadow-sm overflow-hidden">
               <div className="aspect-square bg-[var(--ion-color-light)] flex items-center justify-center">
                 <div className="text-center">
-                  <div className="text-6xl mb-6">📸</div>
+                  <div className="text-6xl mb-6 ">📸</div>
                   <p className="text-base text-[var(--ion-color-medium)] outfit mb-8">
                     Ready to capture your emotions?
                   </p>
                   <IonButton
                     onClick={captureImage}
-                    className="w-48"
+                    className="w-48 outfit"
                     disabled={processingImage}
                     size="large"
                   >
