@@ -125,12 +125,12 @@ const Home: React.FC = () => {
     try {
       setProcessingImage(true);
       const image = await Camera.getPhoto({
-        quality: 80,
+        quality: 90,
         allowEditing: false,
         resultType: CameraResultType.DataUrl,
         source: CameraSource.Camera,
-      });
-
+        correctOrientation: true
+      });       
       if (image?.dataUrl) {
         setPreviewImage(image.dataUrl);
         setCurrentImageId(generateUniqueId());
@@ -151,35 +151,7 @@ const Home: React.FC = () => {
     }
   };
 
-  const pickImage = async () => {
-    try {
-      setProcessingImage(true);
-      const image = await Camera.getPhoto({
-        quality: 80,
-        allowEditing: true,
-        resultType: CameraResultType.DataUrl,
-        source: CameraSource.Photos,
-      });
-
-      if (image?.dataUrl) {
-        setPreviewImage(image.dataUrl);
-        setCurrentImageId(generateUniqueId());
-        const emotions = await analyzeImage(image.dataUrl);
-        if (emotions) {
-          setPreviewEmotions(emotions);
-          setShowPreview(true);
-        }
-      }
-    } catch (error: any) {
-      console.error('Error picking image:', error);
-      if (error?.message !== 'User cancelled.') {
-        setShowToast(true);
-        setToastMessage('Could not pick image from gallery.');
-      }
-    } finally {
-      setProcessingImage(false);
-    }
-  };
+ 
 
   const saveImage = async () => {
     try {
