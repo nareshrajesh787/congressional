@@ -1,301 +1,352 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   IonContent,
   IonHeader,
   IonPage,
   IonTitle,
   IonToolbar,
-  IonTextarea,
+  IonButton,
   IonToast,
+  IonModal,
+  IonButtons,
+  IonBackButton,
 } from '@ionic/react';
+import * as faceapi from 'face-api.js';
+import EmojiPicker, { emotionCategories } from '../components/EmojiPicker';
 import { Preferences } from '@capacitor/preferences';
-import { LocalNotifications } from '@capacitor/local-notifications';
 
-interface EmotionCategory {
-  name: string;
-  emojis: {
-    emoji: string;
-    label: string;
-    value: number;
-  }[];
+interface CapturedImage {
+  id: string;
+  timestamp: string;
+  imageData: string;
+  emotions: Record<string, number>;
 }
 
-const emotionCategories: EmotionCategory[] = [
-  {
-    name: 'Energy',
-    emojis: [
-      { emoji: '😴', label: 'Drained', value: 1 },
-      { emoji: '🥱', label: 'Tired', value: 2 },
-      { emoji: '😐', label: 'Neutral', value: 3 },
-      { emoji: '🙂', label: 'Energized', value: 4 },
-      { emoji: '⚡', label: 'Hyped', value: 5 },
-    ],
-  },
-  {
-    name: 'Happiness',
-    emojis: [
-      { emoji: '😭', label: 'Miserable', value: 1 },
-      { emoji: '😞', label: 'Sad', value: 2 },
-      { emoji: '😐', label: 'Neutral', value: 3 },
-      { emoji: '🙂', label: 'Happy', value: 4 },
-      { emoji: '🤩', label: 'Ecstatic', value: 5 },
-    ],
-  },
-  {
-    name: 'Calmness',
-    emojis: [
-      { emoji: '😰', label: 'Panicking', value: 1 },
-      { emoji: '😟', label: 'Anxious', value: 2 },
-      { emoji: '😐', label: 'Neutral', value: 3 },
-      { emoji: '😌', label: 'Calm', value: 4 },
-      { emoji: '🧘', label: 'Zen', value: 5 },
-    ],
-  },
-  {
-    name: 'Irritation',
-    emojis: [
-      { emoji: '😇', label: 'At peace', value: 1 },
-      { emoji: '🙂', label: 'Slightly annoyed', value: 2 },
-      { emoji: '😐', label: 'Neutral', value: 3 },
-      { emoji: '😠', label: 'Mad', value: 4 },
-      { emoji: '😡', label: 'Furious', value: 5 },
-    ],
-  },
-  {
-    name: 'Focus',
-    emojis: [
-      { emoji: '😵‍💫', label: 'Scattered', value: 1 },
-      { emoji: '😕', label: 'Distracted', value: 2 },
-      { emoji: '😐', label: 'Neutral', value: 3 },
-      { emoji: '🤓', label: 'Focused', value: 4 },
-      { emoji: '🧠', label: 'Sharp', value: 5 },
-    ],
-  },
-];
-
 const Home: React.FC = () => {
-  const [selectedEmotions, setSelectedEmotions] = useState<Record<string, number>>({});
-  const [currentCategory, setCurrentCategory] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [context, setContext] = useState('');
+  const [isCameraActive, setIsCameraActive] = useState(false);
+  const [detectedEmotions, setDetectedEmotions] = useState<Record<string, number>>({});
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
-  const [canSubmit, setCanSubmit] = useState(true);
-  const [timeRemaining, setTimeRemaining] = useState<number | null>(null);
+  const [currentImageId, setCurrentImageId] = useState<string>('');
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string>('');
+  const [previewEmotions, setPreviewEmotions] = useState<Record<string, number>>({});
+  const [isEditingEmotions, setIsEditingEmotions] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    checkLastSubmission();
-    scheduleNotifications();
-
-    // Set up interval to update time remaining
-    const interval = setInterval(() => {
-      if (!canSubmit) {
-        checkLastSubmission();
+    const loadModels = async () => {
+      try {
+        console.log('Starting to load face detection models...');
+        await faceapi.nets.tinyFaceDetector.loadFromUri('/models');
+        await faceapi.nets.faceLandmark68Net.loadFromUri('/models');
+        await faceapi.nets.faceExpressionNet.loadFromUri('/models');
+        console.log('All face detection models loaded successfully');
+      } catch (error) {
+        console.error('Error loading face detection models:', error);
+        setShowToast(true);
+        setToastMessage('Error loading face detection models. Please check the console for details.');
       }
-    }, 60000); // Update every minute
+    };
 
-    return () => clearInterval(interval);
+    loadModels();
   }, []);
 
-  const checkLastSubmission = async () => {
-    const { value } = await Preferences.get({ key: 'lastSubmission' });
-    if (value) {
-      const lastSubmission = new Date(value);
-      const now = new Date();
-      const diffInMinutes = (now.getTime() - lastSubmission.getTime()) / (1000 * 60);
-      
-      if (diffInMinutes < 30) {
-        setCanSubmit(false);
-        const remaining = Math.ceil(30 - diffInMinutes);
-        setTimeRemaining(remaining);
-      } else {
-        setCanSubmit(true);
-        setTimeRemaining(null);
-      }
-    } else {
-      setCanSubmit(true);
-      setTimeRemaining(null);
-    }
+  const generateUniqueId = () => {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2);
   };
 
-  const scheduleNotifications = async () => {
+  const captureAndPreviewImage = async () => {
+    if (!canvasRef.current || !videoRef.current) return;
+
     try {
-      // Check if we're in a browser environment
-      if (window.matchMedia('(display-mode: browser)').matches) {
-        if (!("Notification" in window)) {
-          console.log("This browser does not support notifications");
-          return;
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = videoRef.current.videoWidth;
+      tempCanvas.height = videoRef.current.videoHeight;
+      const tempCtx = tempCanvas.getContext('2d');
+      
+      if (!tempCtx) return;
+
+      tempCtx.drawImage(videoRef.current, 0, 0);
+      const imageData = tempCanvas.toDataURL('image/jpeg', 0.8);
+      
+      if (!currentImageId) {
+        setCurrentImageId(generateUniqueId());
+      }
+
+      // Get the latest face detection results
+      const detections = await faceapi.detectAllFaces(
+        videoRef.current,
+        new faceapi.TinyFaceDetectorOptions({
+          inputSize: 224,
+          scoreThreshold: 0.2
+        })
+      )
+      .withFaceLandmarks()
+      .withFaceExpressions();
+
+      if (detections.length > 0) {
+        const expressions = detections[0].expressions;
+        console.log('Raw emotion data for capture:', expressions);
+
+        // Map face detection emotions to our new categories
+        const mappedEmotions: Record<string, number> = {};
+        
+        // Mood mapping (from happy/sad)
+        if (expressions.happy > 0.5) {
+          mappedEmotions['Mood'] = expressions.happy > 0.8 ? 5 : 4;
+        } else if (expressions.sad > 0.5) {
+          mappedEmotions['Mood'] = expressions.sad > 0.8 ? 1 : 2;
+        } else {
+          mappedEmotions['Mood'] = 3;
         }
 
-        if (Notification.permission !== "granted") {
-          console.log("Notification permission not granted");
-          return;
+        // Energy mapping (from surprised)
+        if (expressions.surprised > 0.5) {
+          mappedEmotions['Energy'] = expressions.surprised > 0.8 ? 5 : 4;
+        } else {
+          mappedEmotions['Energy'] = 3;
         }
 
-        // Define notification times (9 AM, 5 PM, 8 PM)
-        const notificationTimes = [
-          { hour: 9, minute: 0 },  // 9 AM
-          { hour: 17, minute: 0 }, // 5 PM
-          { hour: 20, minute: 0 }  // 8 PM
-        ];
+        // Stress mapping (from angry/fearful)
+        const stressLevel = Math.max(
+          expressions.angry || 0,
+          expressions.fearful || 0
+        );
+        if (stressLevel > 0.5) {
+          mappedEmotions['Stress'] = stressLevel > 0.8 ? 5 : 4;
+        } else {
+          mappedEmotions['Stress'] = 3;
+        }
 
-        const now = new Date();
+        // Focus mapping (from neutral)
+        if (expressions.neutral > 0.7) {
+          mappedEmotions['Focus'] = 4;
+        } else {
+          mappedEmotions['Focus'] = 3;
+        }
 
-        // Schedule notifications for each time
-        notificationTimes.forEach((time, index) => {
-          const targetTime = new Date();
-          targetTime.setHours(time.hour);
-          targetTime.setMinutes(time.minute);
-          targetTime.setSeconds(0);
+        console.log('Mapped emotions for capture:', mappedEmotions);
 
-          // If the target time has already passed today, schedule for tomorrow
-          if (targetTime < now) {
-            targetTime.setDate(targetTime.getDate() + 1);
-          }
+        // Show detected emotions immediately
+        const detectedEmojis = Object.entries(mappedEmotions)
+          .map(([category, value]) => {
+            const categoryData = emotionCategories.find(c => c.label === category);
+            if (!categoryData) return null;
+            const emotionValue = categoryData.values.find(v => v.value === value);
+            if (!emotionValue) return null;
+            return {
+              emoji: emotionValue.emoji,
+              label: category,
+              value: emotionValue.label
+            };
+          })
+          .filter(Boolean);
 
-          const timeUntilNotification = targetTime.getTime() - now.getTime();
-          
-          setTimeout(() => {
-            new Notification('Time to check in!', {
-              body: 'How are you feeling right now?',
-              icon: '/favicon.ico'
-            });
-            // Schedule the next day's notification
-            scheduleNextDayNotification(time.hour, time.minute);
-          }, timeUntilNotification);
+        console.log('Detected emotions:', detectedEmojis);
+        setShowToast(true);
+        setToastMessage(`Detected: ${detectedEmojis.map(e => `${e?.emoji} ${e?.value}`).join(' ')}`);
 
-          console.log(`Browser notification scheduled for ${time.hour}:${time.minute.toString().padStart(2, '0')} at:`, targetTime.toLocaleString());
-        });
+        setPreviewImage(imageData);
+        setPreviewEmotions(mappedEmotions);
+        setShowPreview(true);
       } else {
-        // Use Capacitor Local Notifications for native apps
-        const permission = await LocalNotifications.requestPermissions();
-        if (permission.display !== 'granted') {
-          console.log('Notification permission not granted');
-          return;
-        }
-
-        // Cancel any existing notifications
-        await LocalNotifications.cancel({ notifications: [{ id: 1 }, { id: 2 }, { id: 3 }] });
-
-        // Define notification times (9 AM, 5 PM, 8 PM)
-        const notificationTimes = [
-          { hour: 9, minute: 0, id: 1 },  // 9 AM
-          { hour: 17, minute: 0, id: 2 }, // 5 PM
-          { hour: 20, minute: 0, id: 3 }  // 8 PM
-        ];
-
-        const now = new Date();
-
-        // Schedule notifications for each time
-        for (const time of notificationTimes) {
-          const targetTime = new Date();
-          targetTime.setHours(time.hour);
-          targetTime.setMinutes(time.minute);
-          targetTime.setSeconds(0);
-
-          // If the target time has already passed today, schedule for tomorrow
-          if (targetTime < now) {
-            targetTime.setDate(targetTime.getDate() + 1);
-          }
-
-          await LocalNotifications.schedule({
-            notifications: [
-              {
-                id: time.id,
-                title: 'Time to check in!',
-                body: 'How are you feeling right now?',
-                schedule: {
-                  at: targetTime,
-                  allowWhileIdle: true,
-                  repeats: true,
-                  every: 'day'
-                },
-                sound: 'default',
-                smallIcon: 'ic_launcher_foreground',
-                iconColor: '#488AFF',
-              },
-            ],
-          });
-
-          console.log(`Native notification scheduled for ${time.hour}:${time.minute.toString().padStart(2, '0')} at:`, targetTime.toLocaleString());
-        }
+        console.log('No face detected in capture');
+        setShowToast(true);
+        setToastMessage('No face detected. Please try again.');
       }
     } catch (error) {
-      console.error('Error scheduling notification:', error);
+      console.error('Error capturing image:', error);
+      setShowToast(true);
+      setToastMessage('Error capturing image');
     }
   };
 
-  // Helper function for browser notifications to schedule next day
-  const scheduleNextDayNotification = (hour: number, minute: number) => {
-    const targetTime = new Date();
-    targetTime.setDate(targetTime.getDate() + 1);
-    targetTime.setHours(hour);
-    targetTime.setMinutes(minute);
-    targetTime.setSeconds(0);
+  const saveImage = async () => {
+    try {
+      const newImage: CapturedImage = {
+        id: currentImageId,
+        timestamp: new Date().toISOString(),
+        imageData: previewImage,
+        emotions: previewEmotions
+      };
 
-    const timeUntilNotification = targetTime.getTime() - new Date().getTime();
-    
-    setTimeout(() => {
-      new Notification('Time to check in!', {
-        body: 'How are you feeling right now?',
-        icon: '/favicon.ico'
-      });
-      // Schedule the next day's notification
-      scheduleNextDayNotification(hour, minute);
-    }, timeUntilNotification);
+      const existingImages = await Preferences.get({ key: 'capturedImages' });
+      const images = existingImages.value ? JSON.parse(existingImages.value) : [];
+      images.push(newImage);
+      await Preferences.set({ key: 'capturedImages', value: JSON.stringify(images) });
+
+      setShowPreview(false);
+      setShowToast(true);
+      setToastMessage('Image saved successfully!');
+      setCurrentImageId(''); // Reset the ID after saving
+    } catch (error) {
+      console.error('Error saving image:', error);
+      setShowToast(true);
+      setToastMessage('Error saving image');
+    }
   };
 
-  const handleEmotionSelect = (category: string, value: number) => {
-    if (isAnimating) return;
-
-    setIsAnimating(true);
-    const newSelectedEmotions = {
-      ...selectedEmotions,
-      [category]: value
-    };
-    setSelectedEmotions(newSelectedEmotions);
-
-    const isLastCategory = Object.keys(newSelectedEmotions).length === emotionCategories.length;
-    
-    setTimeout(() => {
-      if (!isLastCategory) {
-        setCurrentCategory(prev => prev + 1);
+  const startCamera = async () => {
+    try {
+      if (!videoRef.current || !canvasRef.current) {
+        console.error('Video or canvas reference is null');
+        return;
       }
-      setIsAnimating(false);
-    }, 150); 
-  };
 
-  const handleSubmit = async () => {
-    if (!canSubmit) return;
-
-    const now = new Date();
-    await Preferences.set({
-      key: 'lastSubmission',
-      value: now.toISOString()
-    });
-
-    // Reset form
-    setSelectedEmotions({});
-    setContext('');
-    setShowToast(true);
-    setToastMessage('Mood saved successfully!');
-    setCanSubmit(false);
-    setTimeRemaining(30);
-
-    const interval = setInterval(() => {
-      setTimeRemaining(prev => {
-        if (prev && prev <= 1) {
-          clearInterval(interval);
-          setCanSubmit(true);
-          return 0;
+      console.log('Attempting to access camera...');
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: 640,
+          height: 480,
+          facingMode: 'user'
         }
-        return prev ? prev - 1 : 0;
       });
-    }, 60000);
+
+      videoRef.current.srcObject = stream;
+      
+      await new Promise<void>((resolve) => {
+        if (videoRef.current) {
+          videoRef.current.onloadedmetadata = async () => {
+            await videoRef.current!.play();
+            resolve();
+          };
+        }
+      });
+
+      const displaySize = {
+        width: 640,
+        height: 480
+      };
+      
+      canvasRef.current.width = displaySize.width;
+      canvasRef.current.height = displaySize.height;
+      
+      faceapi.matchDimensions(canvasRef.current, displaySize);
+      setIsCameraActive(true);
+      
+      const detectFaces = async () => {
+        if (!videoRef.current || !canvasRef.current) {
+          console.log('Video or canvas refs lost');
+          return;
+        }
+
+        try {
+          const detections = await faceapi.detectAllFaces(
+            videoRef.current,
+            new faceapi.TinyFaceDetectorOptions({
+              inputSize: 224,
+              scoreThreshold: 0.2
+            })
+          )
+          .withFaceLandmarks()
+          .withFaceExpressions();
+
+          const ctx = canvasRef.current.getContext('2d');
+          if (!ctx) {
+            console.error('Could not get canvas context');
+            return;
+          }
+
+          ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+
+          if (detections.length > 0) {
+            const expressions = detections[0].expressions;
+            console.log('Raw emotion data:', expressions);
+
+            const newEmotions: Record<string, number> = {};
+
+            // Mood mapping (from happy/sad)
+            if (expressions.happy > 0.5) {
+              newEmotions['Mood'] = expressions.happy > 0.8 ? 5 : 4;
+            } else if (expressions.sad > 0.5) {
+              newEmotions['Mood'] = expressions.sad > 0.8 ? 1 : 2;
+            } else {
+              newEmotions['Mood'] = 3;
+            }
+
+            // Energy mapping (from surprised)
+            if (expressions.surprised > 0.5) {
+              newEmotions['Energy'] = expressions.surprised > 0.8 ? 5 : 4;
+            } else {
+              newEmotions['Energy'] = 3;
+            }
+
+            // Stress mapping (from angry/fearful)
+            const stressLevel = Math.max(
+              expressions.angry || 0,
+              expressions.fearful || 0
+            );
+            if (stressLevel > 0.5) {
+              newEmotions['Stress'] = stressLevel > 0.8 ? 5 : 4;
+            } else {
+              newEmotions['Stress'] = 3;
+            }
+
+            // Focus mapping (from neutral)
+            if (expressions.neutral > 0.7) {
+              newEmotions['Focus'] = 4;
+            } else {
+              newEmotions['Focus'] = 3;
+            }
+
+            console.log('Mapped emotions:', newEmotions);
+            setDetectedEmotions(newEmotions);
+
+            // Draw emotion text on canvas
+            ctx.fillStyle = 'white';
+            ctx.font = '16px Arial';
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+
+            let yOffset = 20;
+            Object.entries(newEmotions).forEach(([category, value]) => {
+              const categoryData = emotionCategories.find(c => c.label === category);
+              if (!categoryData) return;
+              const emotionValue = categoryData.values.find(v => v.value === value);
+              if (!emotionValue) return;
+              
+              const text = `${emotionValue.emoji} ${category}: ${emotionValue.label}`;
+              const x = canvasRef.current!.width - 150;
+              ctx.strokeText(text, x, yOffset);
+              ctx.fillText(text, x, yOffset);
+              yOffset += 20;
+            });
+          }
+        } catch (error) {
+          console.error('Error in face detection:', error);
+        }
+
+        if (videoRef.current && canvasRef.current) {
+          requestAnimationFrame(detectFaces);
+        }
+      };
+
+      detectFaces();
+    } catch (error) {
+      console.error('Error starting camera:', error);
+      setShowToast(true);
+      setToastMessage('Could not access camera. Please check permissions.');
+      setIsCameraActive(false);
+    }
   };
 
-  const currentCategoryData = emotionCategories[currentCategory];
-  const isComplete = Object.keys(selectedEmotions).length === emotionCategories.length;
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    setIsCameraActive(false);
+    setDetectedEmotions({});
+  };
+
+  const handleEmotionsSelected = (emotions: Record<string, number>, context: string) => {
+    console.log('Selected emotions:', emotions);
+    console.log('Context:', context);
+    // Here you can handle the submission of emotions and context
+  };
 
   return (
     <IonPage className="font-outfit">
@@ -309,123 +360,167 @@ const Home: React.FC = () => {
       <IonContent className="ion-padding">
         <div className="max-w-md mx-auto">
           <div className="mb-8">
-            <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4">PROGRESS</h2>
             <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden p-4">
-              <div className="flex justify-center space-x-1.5">
-                {emotionCategories.map((_, index) => (
-                  <div
-                    key={index}
-                    className={`h-0.5 rounded-full transition-all duration-500 ${
-                      index <= currentCategory ? 'bg-[var(--ion-color-primary)]' : 'bg-[var(--ion-color-light)]'
-                    }`}
-                    style={{ width: `${100 / emotionCategories.length}%` }}
-                  />
-                ))}
+              <div className="flex justify-center space-x-4">
+                <IonButton
+                  onClick={isCameraActive ? stopCamera : startCamera}
+                  className="w-full"
+                >
+                  {isCameraActive ? 'Stop Camera' : 'Use Camera for Emotion Detection'}
+                </IonButton>
+                {isCameraActive && (
+                  <IonButton
+                    onClick={captureAndPreviewImage}
+                    className="w-full"
+                    color="secondary"
+                  >
+                    Capture Image
+                  </IonButton>
+                )}
+              </div>
+
+              <div className="relative w-full aspect-video bg-black rounded-xl overflow-hidden mt-4">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover"
+                  style={{ 
+                    display: 'block',
+                    transform: 'scaleX(-1)',
+                    visibility: isCameraActive ? 'visible' : 'hidden'
+                  }}
+                />
+                <canvas
+                  ref={canvasRef}
+                  className="absolute top-0 left-0 w-full h-full"
+                  style={{ 
+                    display: 'block',
+                    transform: 'none',
+                    visibility: isCameraActive ? 'visible' : 'hidden',
+                    zIndex: 1
+                  }}
+                />
               </div>
             </div>
           </div>
+          
+        </div>
 
-          <div className="mb-8">
-            <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4">CURRENT MOOD</h2>
-            <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden relative">
-              {!canSubmit && (
-                <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center">
-                  <div className="text-center p-6">
-                    <h3 className="text-xl font-medium text-white outfit mb-2">Time Remaining</h3>
-                    <p className="text-4xl font-bold text-white outfit">{timeRemaining} minutes</p>
-                    <p className="text-sm text-white/80 outfit mt-2">Please wait before submitting again</p>
-                  </div>
-                </div>
-              )}
-              {!isComplete && (
-                <div className={`p-6 transition-opacity duration-150 ${isAnimating ? 'opacity-0' : 'opacity-100'}`}>
-                  <h3 className="text-xl font-medium text-[var(--ion-text-color)] outfit mb-6 text-center">
-                    {currentCategoryData.name}
-                  </h3>
-                  
-                  <div className="grid grid-cols-5 gap-2">
-                    {currentCategoryData.emojis.map((emotion) => (
-                      <button
-                        key={emotion.label}
-                        onClick={() => handleEmotionSelect(currentCategoryData.name, emotion.value)}
-                        disabled={isAnimating}
-                        className={`group flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-150 ${
-                          selectedEmotions[currentCategoryData.name] === emotion.value
-                            ? 'scale-105'
-                            : ''
-                        }`}
-                      >
-                        <span className={`text-3xl mb-1 transition-transform duration-150 ${
-                          selectedEmotions[currentCategoryData.name] === emotion.value
-                            ? 'scale-105'
-                            : 'group-hover:scale-105'
-                        }`}>
-                          {emotion.emoji}
-                        </span>
-                        <span className={`text-[10px] font-medium transition-colors duration-150 outfit ${
-                          selectedEmotions[currentCategoryData.name] === emotion.value
-                            ? 'text-[var(--ion-color-primary)]'
-                            : 'text-[var(--ion-color-medium)]'
-                        }`}>
-                          {emotion.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {isComplete && (
-                <div className="p-6 transition-all duration-300 ease-in-out">
-                  <h3 className="text-xl font-medium text-[var(--ion-text-color)] outfit mb-4 text-center">
-                    Add Context
-                  </h3>
-                  <IonTextarea
-                    placeholder="Add any context or notes about how you're feeling..."
-                    value={context}
-                    onIonChange={e => setContext(e.detail.value!)}
-                    className="w-full rounded-xl border border-[var(--ion-border-color)] p-4 text-[var(--ion-text-color)] bg-[var(--ion-item-background)] 
-                      focus:border-[var(--ion-color-primary)] focus:ring-1 focus:ring-[var(--ion-color-primary)]
-                      transition-all duration-200 placeholder-[var(--ion-color-medium)] outfit"
-                    rows={3}
-                    autoGrow={true}
-                    style={{
-                      '--padding-start': '1rem',
-                      '--padding-end': '1rem',
-                      '--padding-top': '1rem',
-                      '--padding-bottom': '1rem',
-                      '--min-height': '100px',
-                      '--background': 'var(--ion-item-background)',
-                      '--border-radius': '12px',
-                      '--border-width': '1px',
-                      '--border-style': 'solid',
-                      '--border-color': 'var(--ion-border-color)',
-                      '--color': 'var(--ion-text-color)',
-                      '--placeholder-color': 'var(--ion-color-medium)',
-                    }}
+        <IonModal isOpen={showPreview} onDidDismiss={() => setShowPreview(false)}>
+          <IonHeader>
+            <IonToolbar>
+              <IonButtons slot="start">
+                <IonButton onClick={() => setShowPreview(false)}>Back</IonButton>
+              </IonButtons>
+              <IonTitle>Review Image</IonTitle>
+            </IonToolbar>
+          </IonHeader>
+          <IonContent className="ion-padding">
+            <div className="max-w-md mx-auto">
+              <div className="mb-8">
+                <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden">
+                  <img 
+                    src={previewImage} 
+                    alt="Preview" 
+                    className="w-full aspect-video object-cover"
                   />
                 </div>
-              )}
-            </div>
-          </div>
+              </div>
 
-          {/* Submit Button */}
-          {isComplete && (
-            <div className="mb-8">
-              <button
-                onClick={handleSubmit}
-                className={`w-full py-4 px-6 rounded-xl font-medium text-base outfit transition-all duration-300 transform
-                  ${canSubmit 
-                    ? 'bg-[var(--ion-color-primary)] text-[var(--ion-color-primary-contrast)] hover:bg-[var(--ion-color-primary-shade)] hover:scale-[1.02] active:scale-[0.98] shadow-sm'
-                    : 'bg-[var(--ion-color-medium)] text-[var(--ion-color-medium-contrast)] cursor-not-allowed'
-                  }`}
-                disabled={!canSubmit}
-              >
-                {canSubmit ? 'Save My Mood' : `Please wait ${timeRemaining} minutes`}
-              </button>
+              <div className="mb-8">
+                <div className="flex justify-between items-center mb-6 px-4">
+                  <h2 className="text-lg font-medium text-[var(--ion-text-color)] outfit">
+                    Detected Emotions
+                  </h2>
+                  {!isEditingEmotions && (
+                    <IonButton
+                      size="small"
+                      onClick={() => setIsEditingEmotions(true)}
+                      className="bg-[var(--ion-color-primary)] text-white rounded-full px-6 py-2 shadow-sm hover:shadow-md transition-shadow duration-200 flex items-center gap-2"
+                    >
+                      <span className="text-lg">✏️</span>
+                      Edit Emotions
+                    </IonButton>
+                  )}
+                </div>
+                <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden p-6">
+                  <div className="space-y-8">
+                    {Object.entries(previewEmotions).map(([category, value]) => {
+                      const categoryData = emotionCategories.find(c => c.label === category);
+                      if (!categoryData) return null;
+                      
+                      return (
+                        <div
+                          key={category}
+                          className="space-y-3"
+                        >
+                          <div className="font-medium text-[var(--ion-text-color)] text-lg">
+                            {category}
+                          </div>
+                          <div className="flex items-center gap-4 bg-[var(--ion-color-light)] p-4 rounded-xl">
+                            <div className="flex items-center gap-3">
+                              {categoryData.values.map((emotion) => (
+                                <div
+                                  key={emotion.value}
+                                  onClick={() => {
+                                    if (isEditingEmotions) {
+                                      setPreviewEmotions(prev => ({
+                                        ...prev,
+                                        [category]: emotion.value
+                                      }));
+                                    }
+                                  }}
+                                  className={`relative p-3 rounded-full transition-all duration-200 cursor-pointer ${
+                                    emotion.value === value
+                                      ? 'bg-[var(--ion-color-primary)] bg-opacity-10'
+                                      : isEditingEmotions
+                                        ? 'hover:bg-[var(--ion-color-light)]'
+                                        : ''
+                                  }`}
+                                >
+                                  <span className="text-3xl">
+                                    {emotion.emoji}
+                                  </span>
+                                  {emotion.value === value && (
+                                    <div className="absolute inset-0 border-2 border-[var(--ion-color-primary)] rounded-full" />
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-center space-x-4">
+                <IonButton
+                  onClick={() => {
+                    setShowPreview(false);
+                    setIsEditingEmotions(false);
+                  }}
+                  className="w-full"
+                  color="medium"
+                >
+                  Cancel
+                </IonButton>
+                <IonButton
+                  onClick={() => {
+                    saveImage();
+                    setIsEditingEmotions(false);
+                  }}
+                  className="w-full"
+                >
+                  Submit & Save
+                </IonButton>
+              </div>
             </div>
-          )}
-        </div>
+          </IonContent>
+        </IonModal>
       </IonContent>
 
       <IonToast
