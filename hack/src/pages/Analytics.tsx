@@ -13,6 +13,7 @@ import {
   IonIcon,
 } from "@ionic/react";
 import { barChartOutline, timeOutline } from "ionicons/icons";
+import { GeminiService } from '../services/gemini';
 
 Chart.register(CategoryScale, TimeScale);
 
@@ -33,6 +34,9 @@ const Analytics: React.FC = () => {
 
   const [entries, setEntries] = useState<EnteredMood[]>([]);
   const [averages, setAverages] = useState<{ [category: string]: number }>({});
+  const [insights, setInsights] = useState<string | null>(null);
+  const [loadingInsights, setLoadingInsights] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -42,6 +46,7 @@ const Analytics: React.FC = () => {
       if (value) {
         try {
           parsed = JSON.parse(value);
+          console.log('Parsed mood data:', parsed);
         } catch (error) {
           console.error("Error parsing JSON from Preferences:", error);
         }
@@ -72,6 +77,7 @@ const Analytics: React.FC = () => {
         }
       });
 
+      console.log('Computed averages:', computedAverages);
       setAverages(computedAverages);
 
       // Group data for multiple emotion lines
@@ -101,6 +107,27 @@ const Analytics: React.FC = () => {
         labels: [],
         datasets,
       });
+
+      // Get Gemini insights if we have data
+      if (Object.keys(computedAverages).length > 0) {
+        setLoadingInsights(true);
+        setError(null);
+        try {
+          console.log('Fetching Gemini insights...');
+          const geminiInsights = await GeminiService.getInsights(computedAverages);
+          console.log('Received Gemini insights:', geminiInsights);
+          if (geminiInsights) {
+            setInsights(geminiInsights);
+          } else {
+            setError('Failed to generate insights');
+          }
+        } catch (error) {
+          console.error('Error fetching Gemini insights:', error);
+          setError('Error generating insights. Please try again later.');
+        } finally {
+          setLoadingInsights(false);
+        }
+      }
     };
 
     fetchData();
@@ -309,6 +336,41 @@ const Analytics: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* Gemini Insights Section */}
+          <div className="mb-8">
+            <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4 flex items-center gap-2">
+              <IonIcon icon={barChartOutline} className="text-lg" />
+              AI INSIGHTS
+            </h2>
+            <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden border border-[var(--ion-card-border-color)]">
+              <div className="p-4">
+                {loadingInsights ? (
+                  <div className="flex items-center justify-center p-4">
+                    <p className="text-sm text-[var(--ion-color-medium)] outfit">Generating insights...</p>
+                  </div>
+                ) : error ? (
+                  <div className="flex items-center justify-center p-4">
+                    <p className="text-sm text-[var(--ion-color-danger)] outfit">{error}</p>
+                  </div>
+                ) : insights ? (
+                  <div className="space-y-4">
+                    {insights.split('\n\n').map((section, index) => (
+                      <div key={index} className="bg-[var(--ion-background-secondary)] rounded-xl p-4">
+                        <p className="text-sm text-[var(--ion-color-medium)] outfit whitespace-pre-line">
+                          {section}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--ion-color-medium)] outfit">
+                    No insights available.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </IonContent>
     </IonPage>
@@ -316,3 +378,32 @@ const Analytics: React.FC = () => {
 };
 
 export default Analytics;
+
+// Add these helper functions at the bottom of the file
+const getMoodSummary = (averages: { [key: string]: number }) => {
+  const mood = averages['Mood'] || 3;
+  if (mood >= 4) return "You've been maintaining a positive mood overall. Keep up the good work!";
+  if (mood >= 3) return "Your mood has been generally stable. Consider activities that bring you joy.";
+  return "You might be going through a challenging time. Remember to take care of yourself.";
+};
+
+const getEnergyInsights = (averages: { [key: string]: number }) => {
+  const energy = averages['Energy'] || 3;
+  if (energy >= 4) return "You've been showing high energy levels. Great for productivity!";
+  if (energy >= 3) return "Your energy levels are balanced. Keep maintaining this equilibrium.";
+  return "You might be feeling low on energy. Consider getting more rest or exercise.";
+};
+
+const getStressInsights = (averages: { [key: string]: number }) => {
+  const stress = averages['Stress'] || 3;
+  if (stress >= 4) return "You've been experiencing higher stress levels. Try relaxation techniques.";
+  if (stress >= 3) return "Your stress levels are manageable. Keep practicing stress management.";
+  return "You're maintaining low stress levels. Great job at managing your well-being!";
+};
+
+const getFocusInsights = (averages: { [key: string]: number }) => {
+  const focus = averages['Focus'] || 3;
+  if (focus >= 4) return "You've been showing excellent focus. Keep up the concentration!";
+  if (focus >= 3) return "Your focus levels are steady. Consider techniques to enhance concentration.";
+  return "You might be experiencing some distractions. Try mindfulness exercises.";
+};
