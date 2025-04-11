@@ -217,26 +217,35 @@ const Home: React.FC = () => {
       </IonHeader>
       <IonContent className="ion-padding">
         <div className="max-w-md mx-auto">
-          <div className="mb-8">
-            <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden p-4">
-              <div className="flex justify-center space-x-4">
-                <IonButton
-                  onClick={captureImage}
-                  className="w-full"
-                  disabled={processingImage}
-                >
-                  Take Photo
-                </IonButton>
-                
-              </div>
+          <div className="text-center mb-12">
+            <h1 className="text-3xl font-semibold text-[var(--ion-text-color)] outfit mb-3">Capture Your Mood</h1>
+            <p className="text-base text-[var(--ion-color-medium)] outfit">
+              Take a photo to analyze your emotions
+            </p>
+          </div>
 
-              {processingImage && (
-                <div className="flex justify-center items-center mt-4">
-                  <IonTitle className="text-md text-[var(--ion-text-color)]">Processing...</IonTitle>
+          <div className="mb-12">
+            <div className="bg-[var(--ion-background-secondary)] rounded-3xl shadow-sm overflow-hidden">
+              <div className="aspect-square bg-[var(--ion-color-light)] flex items-center justify-center">
+                <div className="text-center">
+                  <div className="text-6xl mb-6">📸</div>
+                  <p className="text-base text-[var(--ion-color-medium)] outfit mb-8">
+                    Ready to capture your emotions?
+                  </p>
+                  <IonButton
+                    onClick={captureImage}
+                    className="w-48"
+                    disabled={processingImage}
+                    size="large"
+                  >
+                    {processingImage ? 'Processing...' : 'Take Photo'}
+                  </IonButton>
                 </div>
-              )}
+              </div>
             </div>
           </div>
+
+         
         </div>
 
         <IonModal isOpen={showPreview} onDidDismiss={() => setShowPreview(false)}>
@@ -262,54 +271,59 @@ const Home: React.FC = () => {
 
               {previewImage && Object.keys(previewEmotions).length > 0 && (
                 <div className="mb-8">
-                  <div className="flex justify-between items-center mb-6 px-4">
-                    <h2 className="text-lg font-medium text-[var(--ion-text-color)] outfit">
+                  <div className="flex justify-between items-center mb-4 px-4">
+                    <h2 className="text-base font-medium text-[var(--ion-text-color)] outfit">
                       Detected Emotions
                     </h2>
                     {!isEditingEmotions && (
                       <IonButton
                         size="small"
                         onClick={() => setIsEditingEmotions(true)}
-                        className="bg-[var(--ion-color-primary)] text-white rounded-full px-6 py-2 shadow-sm hover:shadow-md transition-shadow duration-200 flex items-center gap-2"
+                        className="bg-[var(--ion-color-primary)] text-white rounded-full px-4 py-1 shadow-sm hover:shadow-md transition-shadow duration-200 flex items-center gap-2"
                       >
-                        <span className="text-lg">✏️</span>
-                        Edit Emotions
+                        <span className="text-base">✏️</span>
+                        Edit
                       </IonButton>
                     )}
                   </div>
-                  <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden p-6">
-                    <div className="space-y-8">
+                  <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden p-4">
+                    <div className="space-y-6">
                       {Object.entries(previewEmotions).map(([category, value]) => {
                         const categoryData = emotionCategories.find(c => c.label === category);
                         if (!categoryData) return null;
-
+                        
                         return (
-                          <div key={category} className="space-y-3">
-                            <div className="font-medium text-[var(--ion-text-color)] text-lg">
+                          <div
+                            key={category}
+                            className="space-y-2"
+                          >
+                            <div className="font-medium text-[var(--ion-text-color)] text-base">
                               {category}
                             </div>
-                            <div className="flex items-center gap-4 bg-[var(--ion-color-light)] p-4 rounded-xl">
-                              <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2 bg-[var(--ion-color-light)] p-3 rounded-xl">
+                              <div className="flex items-center gap-2">
                                 {categoryData.values.map((emotion) => (
                                   <div
                                     key={emotion.value}
                                     onClick={() => {
                                       if (isEditingEmotions) {
-                                        setPreviewEmotions((prev: Record<string, number>): Record<string, number> => ({
+                                        setPreviewEmotions(prev => ({
                                           ...prev,
-                                          [category]: emotion.value,
+                                          [category]: emotion.value
                                         }));
                                       }
                                     }}
-                                    className={`relative p-3 rounded-full transition-all duration-200 cursor-pointer ${
+                                    className={`relative p-2 rounded-full transition-all duration-200 cursor-pointer ${
                                       emotion.value === value
                                         ? 'bg-[var(--ion-color-primary)] bg-opacity-10'
                                         : isEditingEmotions
-                                        ? 'hover:bg-[var(--ion-color-light)]'
-                                        : ''
+                                          ? 'hover:bg-[var(--ion-color-light)]'
+                                          : ''
                                     }`}
                                   >
-                                    <span className="text-3xl">{emotion.emoji}</span>
+                                    <span className="text-2xl">
+                                      {emotion.emoji}
+                                    </span>
                                     {emotion.value === value && (
                                       <div className="absolute inset-0 border-2 border-[var(--ion-color-primary)] rounded-full" />
                                     )}

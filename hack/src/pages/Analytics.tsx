@@ -6,63 +6,62 @@ import {
   IonToolbar,
   IonTitle,
   IonContent,
-  IonList,
-  IonItem,
-  IonLabel,
-  IonCard,
-  IonCardContent,
+  IonIcon,
 } from "@ionic/react";
+import { barChartOutline, timeOutline } from "ionicons/icons";
 
-interface enteredMood {
-  time: string;
+interface EnteredMood {
+  timestamp: string;
   emotions: { [category: string]: number };
+  time: string;
   context: string;
 }
 
 const Analytics: React.FC = () => {
-  const [entry, setEntry] = useState<enteredMood[]>([]);
-  const [average, setAverage] = useState<{ [category: string]: number }>({});
+  const [entries, setEntries] = useState<EnteredMood[]>([]);
+  const [averages, setAverages] = useState<{ [category: string]: number }>({});
 
   useEffect(() => {
     const fetchData = async () => {
-      const { value } = await Preferences.get({ key: "moodEntries" });
-      let entriesParsed: enteredMood[] = [];
+      const { value } = await Preferences.get({ key: "capturedImages" });
+      let parsed: EnteredMood[] = [];
 
       if (value) {
         try {
-          entriesParsed = JSON.parse(value);
+          parsed = JSON.parse(value);
         } catch (error) {
-          console.error("JSON parsing error", error);
+          console.error("Error parsing JSON from Preferences:", error);
         }
       }
-      setEntry(entriesParsed);
 
-      const total: { [category: string]: number } = {};
-      const count: { [category: string]: number } = {};
+      setEntries(parsed);
 
-      entriesParsed.forEach((entry) => {
-        Object.entries(entry.emotions).forEach(([category, value]) => {
-          total[category] = (total[category] || 0) + value;
-          count[category] = (count[category] || 0) + 1;
+      const totals: { [category: string]: number } = {};
+      const counts: { [category: string]: number } = {};
+
+      parsed.forEach((entry) => {
+        Object.entries(entry.emotions).forEach(([category, val]) => {
+          totals[category] = (totals[category] || 0) + val;
+          counts[category] = (counts[category] || 0) + 1;
         });
       });
 
-      const averageCalcs: { [category: string]: number } = {};
-
-      Object.keys(total).forEach((category) => {
-        averageCalcs[category] = parseFloat(
-          (total[category] / count[category]).toFixed(2)
+      const computedAverages: { [category: string]: number } = {};
+      Object.keys(totals).forEach((category) => {
+        computedAverages[category] = parseFloat(
+          (totals[category] / counts[category]).toFixed(2)
         );
       });
 
-      setAverage(averageCalcs);
+      setAverages(computedAverages);
     };
+
     fetchData();
   }, []);
 
   return (
-    <IonPage className="font-outfit">
-      <IonHeader className="bg-transparent" style={{padding: "env(safe-area-inset-bottom)"}}>
+    <IonPage className="outfit">
+      <IonHeader className="bg-transparent" style={{ padding: "env(safe-area-inset-bottom)" }}>
         <IonToolbar className="px-4">
           <div className="flex items-center justify-center w-full">
             <IonTitle className="text-xl font-medium text-[var(--ion-text-color)] outfit">
@@ -72,123 +71,75 @@ const Analytics: React.FC = () => {
         </IonToolbar>
       </IonHeader>
 
-      <IonContent className="ion-padding">
-        <h2 className="text-xl font-medium text-[var(--ion-text-color)] outfit">
-          Average Mood
-        </h2>
-        <IonList>
-          {Object.entries(average).map(([category, avg]) => (
-            <IonItem key={category}>
-              <IonLabel>
-                <strong>{category}:</strong> {avg}/5
-              </IonLabel>
-            </IonItem>
-          ))}
-        </IonList>
+      <IonContent className="ion-padding" style={{ "--background": "var(--ion-background-color)" }}>
+        <div className="max-w-md mx-auto">
 
-        <h2 className="text-xl font-medium text-[var(--ion-text-color)] outfit">
-          History
-        </h2>
-        {entry
-          .slice()
-          .reverse()
-          .map((entry, index) => (
-            <IonCard key={index}>
-              <IonCardContent>
-                <p className="text-sm text-gray-500">
-                  {new Date(entry.time).toLocaleString()}
-                </p>
-
-                <ul className="list-disc list-inside text-sm">
-                  {Object.entries(entry.emotions).map(([cate, val]) => (
-                    <li key={cate}>
-                      {cate}:{val}/5
-                    </li>
-                  ))}
-                </ul>
-
-                {entry.context && (
-                  <p className="mt-2 text-xm italic">Note: {entry.context} </p>
+          {/* Average Mood Section */}
+          <div className="mb-8">
+            <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4 flex items-center gap-2">
+              <IonIcon icon={barChartOutline} className="text-lg" />
+              AVERAGE MOOD
+            </h2>
+            <div className="bg-[var(--ion-card-background)] outfit  rounded-2xl shadow-sm overflow-hidden border border-[var(--ion-card-border-color)]">
+              <div className="p-4">
+                {Object.keys(averages).length === 0 ? (
+                  <p className="text-sm text-[var(--ion-color-medium)]">No mood data available.</p>
+                ) : (
+                  <ul className="text-sm text-[var(--ion-text-color)] space-y-1">
+                    {Object.entries(averages).map(([category, avg]) => (
+                      <li key={category} className="flex justify-between">
+                        <span className="capitalize">{category}</span>
+                        <span>{avg}/5</span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </IonCardContent>
-            </IonCard>
-          ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Mood History Section */}
+          <div className="mb-8">
+            <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4 flex items-center gap-2">
+              <IonIcon icon={timeOutline} className="text-lg" />
+              HISTORY
+            </h2>
+            {entries.length === 0 ? (
+              <div className="bg-[var(--ion-card-background)] outfit rounded-2xl p-4 border border-[var(--ion-card-border-color)] text-sm text-[var(--ion-color-medium)]">
+                No past entries found.
+              </div>
+            ) : (
+              entries
+                .slice()
+                .reverse()
+                .map((entry, index) => (
+                  <div
+                    key={index}
+                    className="bg-[var(--ion-card-background)] outfit rounded-2xl mb-4 shadow-sm border border-[var(--ion-card-border-color)] p-4"
+                  >
+                    <p className="text-xs text-[var(--ion-color-medium)] mb-2">
+                      {new Date(entry.time || entry.timestamp || "").toLocaleString()}
+                    </p>
+                    <ul className="list-disc list-inside text-sm text-[var(--ion-text-color)] space-y-1">
+                      {Object.entries(entry.emotions).map(([cat, val]) => (
+                        <li key={cat}>
+                          {cat}: {val}/5
+                        </li>
+                      ))}
+                    </ul>
+                    {entry.context && (
+                      <p className="mt-2 text-sm italic text-[var(--ion-color-medium)]">
+                        Note: {entry.context}
+                      </p>
+                    )}
+                  </div>
+                ))
+            )}
+          </div>
+        </div>
       </IonContent>
     </IonPage>
   );
 };
 
 export default Analytics;
-
-/*
-
-
-const Analytics: React.FC = () => {
-  const [entry, setEntry] = useState<enteredMood[]>([]);
-  const [average, setAverage] = useState<{ [category: string]: number }>({});
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const { value } = await Preferences.get({ key: "moodEntries" });
-      let entriesParsed: enteredMood[] = [];
-      if (value) {
-        try {
-          entriesParsed = JSON.parse(value);
-        } catch (error) {
-          console.error("JSON no parse", error);
-        }
-
-        setEntry(entriesParsed);
-      }
-
-      const total: { [category: string]: number } = {};
-      const count: { [category: string]: number } = {};
-
-      entriesParsed.forEach((entry) => {
-        Object.entries(entry.emotions).forEach(([category, value]) => {
-          total[category] = (total[category] || 0) + value;
-          count[category] = (count[category] || 0) + 1;
-        });
-      });
-
-      const averageCalcs: { [category: string]: number } = {};
-
-      Object.keys(total).forEach((category) => {
-        averageCalcs[category] = parseFloat(
-          (total[category] / count[category]).toFixed(2)
-        );
-      });
-
-      setAverage(averageCalcs);
-    };
-    fetchData();
-  }, []);
-
-  return (
-    <IonPage>
-      <IonHeader>
-        <IonToolbar>
-          <IonTitle>Analytics</IonTitle>
-        </IonToolbar>
-      </IonHeader>
-
-      <IonContent className="ion-padding">
-        <h2 className="text-xl font-semibold mb-2">Average Mood</h2>
-
-        <IonList>
-          {Object.entries(average).map(([category, avg]) => (
-            <IonItem key={category}>
-              <IonLabel>
-                <strong>{category}:</strong> {avg}/5
-              </IonLabel>
-            </IonItem>
-          ))}
-        </IonList>
-      </IonContent>
-    </IonPage>
-  );
-};
-
-export default Analytics;
-
-*/
