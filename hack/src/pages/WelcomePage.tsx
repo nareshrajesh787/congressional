@@ -36,7 +36,7 @@ const WelcomePage: React.FC = () => {
             </IonText>
             <div className="space-y-4 w-full max-w-[280px]">
               <button
-                onClick={homeNavigate /*change to loginNavigate */}
+                onClick={loginNavigate /*change to loginNavigate */}
                 className="w-full outfit py-3 text-lg font-medium text-[var(--ion-color-primary-contrast)] bg-[var(--ion-color-primary)] rounded-xl shadow-sm hover:bg-[var(--ion-color-primary-shade)] transition-all duration-300 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[var(--ion-color-primary)] focus:ring-opacity-50"
               >
                 Login
