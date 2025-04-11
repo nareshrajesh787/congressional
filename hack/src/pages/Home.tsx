@@ -262,21 +262,24 @@ const Home: React.FC = () => {
                   onClick={captureImage}
                   className="w-48 outfit"
                   disabled={processingImage || (() => {
-                    const [isDisabled, setIsDisabled] = useState(false);
-
-                    useEffect(() => {
-                      const checkLastSubmissionTime = async () => {
-                        const lastSubmissionTime = await Preferences.get({ key: 'lastSubmissionTime' });
-                        if (lastSubmissionTime.value) {
-                          const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
-                          const remainingTime = 30 * 60 * 1000 - elapsedTime;
-                          setIsDisabled(remainingTime > 0);
-                        }
-                      };
-                      checkLastSubmissionTime();
-                    }, []);
-
-                    return isDisabled;
+                  const [isDisabled, setIsDisabled] = useState(false);
+                  useEffect(() => {
+                    const interval = setInterval(async () => {
+                    const lastSubmissionTime = await Preferences.get({ key: 'lastSubmissionTime' });
+                    if (lastSubmissionTime.value) {
+                      const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
+                      const remainingTime = 30 * 60 * 1000 - elapsedTime;
+                      if (remainingTime > 0) {
+                      setIsDisabled(true);
+                      } else {
+                      setIsDisabled(false);
+                      clearInterval(interval);
+                      }
+                    }
+                    }, 1000);
+                    return () => clearInterval(interval);
+                  }, []);
+                  return isDisabled;
                   })()}
                   size="large"
                 >
