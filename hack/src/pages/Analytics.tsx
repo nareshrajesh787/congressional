@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Preferences } from "@capacitor/preferences";
+import LineChart from "../components/Line";
+import { ChartData } from "chart.js";
+import { CategoryScale, TimeScale, Chart } from "chart.js/auto";
+import "chartjs-adapter-date-fns";
 import {
   IonPage,
   IonHeader,
@@ -10,6 +14,8 @@ import {
 } from "@ionic/react";
 import { barChartOutline, timeOutline } from "ionicons/icons";
 
+Chart.register(CategoryScale, TimeScale);
+
 interface EnteredMood {
   timestamp: string;
   emotions: { [category: string]: number };
@@ -18,6 +24,13 @@ interface EnteredMood {
 }
 
 const Analytics: React.FC = () => {
+  const [chartData, setChartData] = useState<
+    ChartData<"line", { x: string; y: number }[], string>
+  >({
+    labels: [],
+    datasets: [],
+  });
+
   const [entries, setEntries] = useState<EnteredMood[]>([]);
   const [averages, setAverages] = useState<{ [category: string]: number }>({});
 
@@ -54,6 +67,34 @@ const Analytics: React.FC = () => {
       });
 
       setAverages(computedAverages);
+
+      // Group data for multiple emotion lines
+      const emotionDataMap: { [category: string]: { x: string; y: number }[] } =
+        {};
+
+      parsed.forEach((entry) => {
+        const time = new Date(entry.timestamp || entry.time).toISOString();
+        Object.entries(entry.emotions).forEach(([category, val]) => {
+          if (!emotionDataMap[category]) emotionDataMap[category] = [];
+          emotionDataMap[category].push({ x: time, y: val });
+        });
+      });
+
+      const datasets = Object.entries(emotionDataMap).map(
+        ([category, data]) => ({
+          label: category,
+          data,
+          fill: false,
+          tension: 0.3,
+          borderColor: `hsl(${Math.floor(Math.random() * 360)}, 70%, 50%)`,
+          backgroundColor: "rgba(75,192,192,0.4)",
+        })
+      );
+
+      setChartData({
+        labels: [],
+        datasets,
+      });
     };
 
     fetchData();
@@ -61,7 +102,10 @@ const Analytics: React.FC = () => {
 
   return (
     <IonPage className="outfit">
-      <IonHeader className="bg-transparent" style={{ padding: "env(safe-area-inset-bottom)" }}>
+      <IonHeader
+        className="bg-transparent"
+        style={{ padding: "env(safe-area-inset-bottom)" }}
+      >
         <IonToolbar className="px-4">
           <div className="flex items-center justify-center w-full">
             <IonTitle className="text-xl font-medium text-[var(--ion-text-color)] outfit">
@@ -71,9 +115,11 @@ const Analytics: React.FC = () => {
         </IonToolbar>
       </IonHeader>
 
-      <IonContent className="ion-padding" style={{ "--background": "var(--ion-background-color)" }}>
+      <IonContent
+        className="ion-padding"
+        style={{ "--background": "var(--ion-background-color)" }}
+      >
         <div className="max-w-md mx-auto">
-
           {/* Average Mood Section */}
           <div className="mb-8">
             <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4 flex items-center gap-2">
@@ -83,7 +129,9 @@ const Analytics: React.FC = () => {
             <div className="bg-[var(--ion-card-background)] outfit  rounded-2xl shadow-sm overflow-hidden border border-[var(--ion-card-border-color)]">
               <div className="p-4">
                 {Object.keys(averages).length === 0 ? (
-                  <p className="text-sm text-[var(--ion-color-medium)]">No mood data available.</p>
+                  <p className="text-sm text-[var(--ion-color-medium)]">
+                    No mood data available.
+                  </p>
                 ) : (
                   <ul className="text-sm text-[var(--ion-text-color)] space-y-1">
                     {Object.entries(averages).map(([category, avg]) => (
@@ -118,7 +166,9 @@ const Analytics: React.FC = () => {
                     className="bg-[var(--ion-card-background)] outfit rounded-2xl mb-4 shadow-sm border border-[var(--ion-card-border-color)] p-4"
                   >
                     <p className="text-xs text-[var(--ion-color-medium)] mb-2">
-                      {new Date(entry.time || entry.timestamp || "").toLocaleString()}
+                      {new Date(
+                        entry.time || entry.timestamp || ""
+                      ).toLocaleString()}
                     </p>
                     <ul className="list-disc list-inside text-sm text-[var(--ion-text-color)] space-y-1">
                       {Object.entries(entry.emotions).map(([cat, val]) => (
@@ -137,6 +187,7 @@ const Analytics: React.FC = () => {
             )}
           </div>
         </div>
+        {chartData.datasets.length > 0 && <LineChart chartData={chartData} />}
       </IonContent>
     </IonPage>
   );
