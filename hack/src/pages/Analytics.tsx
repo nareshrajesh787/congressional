@@ -54,16 +54,22 @@ const Analytics: React.FC = () => {
 
       parsed.forEach((entry) => {
         Object.entries(entry.emotions).forEach(([category, val]) => {
-          totals[category] = (totals[category] || 0) + val;
-          counts[category] = (counts[category] || 0) + 1;
+          if (typeof val === 'number' && !isNaN(val)) {
+            totals[category] = (totals[category] || 0) + val;
+            counts[category] = (counts[category] || 0) + 1;
+          }
         });
       });
 
       const computedAverages: { [category: string]: number } = {};
       Object.keys(totals).forEach((category) => {
-        computedAverages[category] = parseFloat(
-          (totals[category] / counts[category]).toFixed(2)
-        );
+        if (counts[category] > 0) {
+          computedAverages[category] = parseFloat(
+            (totals[category] / counts[category]).toFixed(2)
+          );
+        } else {
+          computedAverages[category] = 0;
+        }
       });
 
       setAverages(computedAverages);
@@ -186,8 +192,124 @@ const Analytics: React.FC = () => {
                 ))
             )}
           </div>
+
+          {/* Radar Chart Section */}
+          {chartData.datasets.length > 0 && (
+            <div className="mb-8">
+              <h2 className="text-sm font-medium text-[var(--ion-color-medium)] outfit mb-4 px-4 flex items-center gap-2">
+                <IonIcon icon={timeOutline} className="text-lg" />
+                EMOTION TRENDS
+              </h2>
+              <div className="bg-[var(--ion-card-background)] rounded-2xl shadow-sm overflow-hidden border border-[var(--ion-card-border-color)] p-4">
+                <div className="w-full h-[250px] sm:h-[300px] md:h-[400px] relative">
+                  <div className="absolute inset-0 bg-[var(--ion-card-background)]">
+                    <LineChart 
+                      chartData={chartData}
+                      options={{
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                          mode: 'nearest',
+                          axis: 'x',
+                          intersect: false
+                        },
+                        backgroundColor: 'transparent',
+                        scales: {
+                          y: {
+                            beginAtZero: true,
+                            max: 5,
+                            ticks: {
+                              stepSize: 1,
+                              color: 'var(--ion-color-medium)',
+                              font: {
+                                family: 'Outfit',
+                                size: 10
+                              },
+                              padding: 8
+                            },
+                            grid: {
+                              color: 'var(--ion-color-light)',
+                              drawBorder: false
+                            }
+                          },
+                          x: {
+                            type: 'time',
+                            time: {
+                              unit: 'day',
+                              displayFormats: {
+                                day: 'MMM d'
+                              }
+                            },
+                            ticks: {
+                              color: 'var(--ion-color-medium)',
+                              font: {
+                                family: 'Outfit',
+                                size: 10
+                              },
+                              maxRotation: 45,
+                              minRotation: 45,
+                              padding: 8
+                            },
+                            grid: {
+                              color: 'var(--ion-color-light)',
+                              drawBorder: false
+                            }
+                          }
+                        },
+                        plugins: {
+                          legend: {
+                            position: 'bottom',
+                            align: 'start',
+                            labels: {
+                              color: 'var(--ion-text-color)',
+                              font: {
+                                family: 'Outfit',
+                                size: 10
+                              },
+                              padding: 12,
+                              usePointStyle: true,
+                              pointStyle: 'circle',
+                              boxWidth: 6,
+                              boxHeight: 6
+                            }
+                          },
+                          tooltip: {
+                            backgroundColor: 'var(--ion-card-background)',
+                            titleColor: 'var(--ion-text-color)',
+                            bodyColor: 'var(--ion-text-color)',
+                            borderColor: 'var(--ion-color-light)',
+                            borderWidth: 1,
+                            padding: 12,
+                            titleFont: {
+                              family: 'Outfit',
+                              size: 12,
+                              weight: 'bold'
+                            },
+                            bodyFont: {
+                              family: 'Outfit',
+                              size: 12
+                            },
+                            displayColors: false,
+                            boxPadding: 6,
+                            callbacks: {
+                              title: (tooltipItems: any) => {
+                                const date = new Date(tooltipItems[0].parsed.x);
+                                return date.toLocaleDateString();
+                              },
+                              label: (tooltipItem: any) => {
+                                return `${tooltipItem.dataset.label}: ${tooltipItem.parsed.y}/5`;
+                              }
+                            }
+                          }
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-        {chartData.datasets.length > 0 && <LineChart chartData={chartData} />}
       </IonContent>
     </IonPage>
   );

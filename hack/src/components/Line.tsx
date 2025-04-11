@@ -1,65 +1,63 @@
 import React from "react";
-import { Line } from "react-chartjs-2";
-import { ChartData, ChartOptions, TooltipItem } from "chart.js";
-import "chartjs-adapter-date-fns"; // Ensure you have this installed
+import { Line as LineChartJS } from "react-chartjs-2";
+import { ChartData } from "chart.js";
 
 interface LineChartProps {
   chartData: ChartData<"line", { x: string; y: number }[], string>;
+  options?: any;
 }
 
-const LineChart: React.FC<LineChartProps> = ({ chartData }) => {
-  const options: ChartOptions<"line"> = {
-    responsive: true,
-    scales: {
-      x: {
-        type: "time",
-        time: {
-          unit: "hour", // Set the unit to 'hour' for hourly intervals
-          unitStepSize: 1, // Step size of 1 hour
-          displayFormats: {
-            hour: "h a", // Display time in hour:AM/PM format
-          },
-        },
-        ticks: {
-          autoSkip: true, // Automatically skip some ticks if there are too many
-        },
-        title: {
-          display: true,
-          text: "Time (24 Hours)",
-        },
-      },
-      y: {
-        suggestedMin: 0,
-        suggestedMax: 5,
-        title: {
-          display: true,
-          text: "Emotion Value (1-5)",
-        },
-      },
-    },
-    plugins: {
-      title: {
-        display: true,
-        text: "Emotion Trends Over Time",
-      },
-      legend: {
-        display: true,
-        position: "bottom",
-      },
-      tooltip: {
-        callbacks: {
-          title: (tooltipItems: TooltipItem<"line">[]) => {
-            const date = new Date(tooltipItems[0].parsed.x);
-            return date.toLocaleString();
-          },
-        },
-      },
-    },
-  };
-
+const LineChart: React.FC<LineChartProps> = ({ chartData, options }) => {
   return (
-    <div className="chart-container">
-      <Line data={chartData} options={options} />
+    <div className="w-full h-full outfit">
+      <LineChartJS 
+        data={chartData} 
+        options={{
+          ...options,
+          backgroundColor: 'transparent',
+          elements: {
+            line: {
+              tension: 0.3
+            },
+            point: {
+              radius: 4,
+              hoverRadius: 6
+            }
+          },
+          plugins: {
+            ...options?.plugins,
+            tooltip: {
+              enabled: true,
+              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              titleColor: '#000000',
+              bodyColor: '#000000',
+              borderColor: '#e5e7eb',
+              borderWidth: 1,
+              padding: 12,
+              titleFont: {
+                family: 'Outfit',
+                size: 12,
+                weight: 'bold'
+              },
+              bodyFont: {
+                family: 'Outfit',
+                size: 12
+              },
+              displayColors: false,
+              boxPadding: 6,
+              callbacks: {
+                title: (tooltipItems: any) => {
+                  const date = new Date(tooltipItems[0].parsed.x);
+                  return date.toLocaleDateString();
+                },
+                label: (tooltipItem: any) => {
+                  return `${tooltipItem.dataset.label}: ${tooltipItem.parsed.y}/5`;
+                }
+              }
+            }
+          }
+        }} 
+      />
     </div>
   );
 };
