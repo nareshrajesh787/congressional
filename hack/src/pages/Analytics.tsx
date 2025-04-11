@@ -19,7 +19,7 @@ interface enteredMood {
   context: string;
 }
 
-const Tab1: React.FC = () => {
+const Analytics: React.FC = () => {
   const [entry, setEntry] = useState<enteredMood[]>([]);
   const [average, setAverage] = useState<{ [category: string]: number }>({});
 
@@ -27,15 +27,15 @@ const Tab1: React.FC = () => {
     const fetchData = async () => {
       const { value } = await Preferences.get({ key: "moodEntries" });
       let entriesParsed: enteredMood[] = [];
+
       if (value) {
         try {
           entriesParsed = JSON.parse(value);
         } catch (error) {
-          console.error("JSON no parse", error);
+          console.error("JSON parsing error", error);
         }
-
-        setEntry(entriesParsed);
       }
+      setEntry(entriesParsed);
 
       const total: { [category: string]: number } = {};
       const count: { [category: string]: number } = {};
@@ -114,7 +114,7 @@ const Tab1: React.FC = () => {
   );
 };
 
-export default Tab1;
+export default Analytics;
 
 /*
 
