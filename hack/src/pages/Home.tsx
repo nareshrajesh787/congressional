@@ -21,7 +21,6 @@ import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 interface CapturedImage {
   id: string;
   timestamp: string;
-  imageData: string;
   emotions: Record<string, number>;
 }
 
@@ -36,6 +35,8 @@ const Home: React.FC = () => {
   const [previewEmotions, setPreviewEmotions] = useState<Record<string, number>>({});
   const [isEditingEmotions, setIsEditingEmotions] = useState(false);
   const [processingImage, setProcessingImage] = useState(false);
+  const [isCooldownActive, setIsCooldownActive] = useState(false);
+  const [remainingCooldownTime, setRemainingCooldownTime] = useState<number>(0);
 
   useEffect(() => {
     const loadModels = async () => {
@@ -52,6 +53,28 @@ const Home: React.FC = () => {
     };
 
     loadModels();
+  }, []);
+
+  useEffect(() => {
+    const checkCooldown = async () => {
+      const lastSubmissionTime = await Preferences.get({ key: 'lastSubmissionTime' });
+      if (lastSubmissionTime.value) {
+        const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
+        const cooldownTime = 30 * 60 * 1000; // 30 minutes in milliseconds
+        const remainingTime = cooldownTime - elapsedTime;
+        
+        if (remainingTime > 0) {
+          setIsCooldownActive(true);
+          setRemainingCooldownTime(remainingTime);
+        } else {
+          setIsCooldownActive(false);
+          setRemainingCooldownTime(0);
+        }
+      }
+    };
+
+    const interval = setInterval(checkCooldown, 1000);
+    return () => clearInterval(interval);
   }, []);
 
   const generateUniqueId = () => {
@@ -151,42 +174,76 @@ const Home: React.FC = () => {
     }
   };
 
- 
+  const clearStoredData = async () => {
+    try {
+      await Preferences.remove({ key: 'capturedImages' });
+      setShowToast(true);
+      setToastMessage('Storage cleared successfully');
+    } catch (error) {
+      console.error('Error clearing storage:', error);
+      setShowToast(true);
+      setToastMessage('Error clearing storage');
+    }
+  };
+
+  const compressImageData = (dataUrl: string): string => {
+    // Remove the data URL prefix to get just the base64 data
+    const base64Data = dataUrl.split(',')[1];
+    // For now, we'll just return the original data
+    // In a real implementation, you would compress the image here
+    return dataUrl;
+  };
 
   const saveImage = async () => {
     try {
+      if (!previewImage || !currentImageId) {
+        throw new Error('No image to save');
+      }
+
       const newImage: CapturedImage = {
         id: currentImageId,
         timestamp: new Date().toISOString(),
-        imageData: previewImage,
         emotions: previewEmotions,
       };
 
-      const existingImages = await Preferences.get({ key: 'capturedImages' });
-      const images = existingImages.value ? JSON.parse(existingImages.value) : [];
-      images.push(newImage);
-      await Preferences.set({ key: 'capturedImages', value: JSON.stringify(images) });
+      try {
+        const existingImages = await Preferences.get({ key: 'capturedImages' });
+        const images = existingImages.value ? JSON.parse(existingImages.value) : [];
+        
+        // Add the new image to the beginning of the array (most recent first)
+        images.unshift(newImage);
+        
+        // Keep only the last 50 entries to prevent storage issues
+        const trimmedImages = images.slice(0, 50);
+        
+        await Preferences.set({ key: 'capturedImages', value: JSON.stringify(trimmedImages) });
+        await Preferences.set({ key: 'lastSubmissionTime', value: Date.now().toString() });
 
-      setShowPreview(false);
-      setShowToast(true);
-      setToastMessage('Image saved successfully!');
-      setCurrentImageId(''); // Reset the ID after saving
+        setShowPreview(false);
+        setShowToast(true);
+        setToastMessage('Mood saved successfully!');
+        setCurrentImageId('');
+        setIsCooldownActive(true);
+        setRemainingCooldownTime(30 * 60 * 1000);
+      } catch (error) {
+        if (error instanceof Error && error.message.includes('quota')) {
+          // If we hit the quota, try to save just the new image
+          await Preferences.set({ key: 'capturedImages', value: JSON.stringify([newImage]) });
+          setShowToast(true);
+          setToastMessage('Storage limit reached. Only keeping the most recent entry.');
+        } else {
+          throw error;
+        }
+      }
     } catch (error) {
-      console.error('Error saving image:', error);
+      console.error('Error saving mood:', error);
       setShowToast(true);
-      setToastMessage('Error saving image');
+      setToastMessage(error instanceof Error ? error.message : 'Error saving mood');
     }
   };
 
   return (
-    <IonPage className="font-outfit">
-      <IonHeader className="bg-transparent" style={{padding: "env(safe-area-inset-bottom)"}}>
-        <IonToolbar className="px-4">
-          <div className="flex items-center justify-center w-full">
-            <IonTitle className="text-xl font-medium text-[var(--ion-text-color)] outfit">Insight</IonTitle>
-          </div>
-        </IonToolbar>
-      </IonHeader>
+    <IonPage>
       <IonContent className="ion-padding">
         <div className="max-w-md mx-auto">
           <div className="text-center mb-12">
@@ -196,97 +253,36 @@ const Home: React.FC = () => {
             </p>
           </div>
 
-            <div className={`mb-12 ${processingImage ? 'blur-sm' : ''}`}>
-              <div className={`bg-[var(--ion-background-secondary)] rounded-3xl shadow-sm overflow-hidden ${processingImage ? 'blur-sm' : ''}`}>
+          <div className="mb-12">
+            <div className="bg-[var(--ion-background-secondary)] rounded-3xl shadow-sm overflow-hidden">
               <div className="aspect-square bg-[var(--ion-color-light)] flex items-center justify-center relative">
-                {processingImage && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 text-white text-lg font-medium">
-                  {(() => {
-                  const [remainingTimeMessage, setRemainingTimeMessage] = useState('Calculating...');
-                  useEffect(() => {
-                    const interval = setInterval(async () => {
-                    const lastSubmissionTime = await Preferences.get({ key: 'lastSubmissionTime' });
-                    if (lastSubmissionTime.value) {
-                      const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
-                      const remainingTime = 30 * 60 * 1000 - elapsedTime;
-                      if (remainingTime > 0) {
-                      const minutes = Math.floor(remainingTime / 60000);
-                      const seconds = Math.floor((remainingTime % 60000) / 1000);
-                      setRemainingTimeMessage(`Time remaining: ${minutes}m ${seconds}s`);
-                      } else {
-                      setRemainingTimeMessage('');
-                      clearInterval(interval);
-                      }
-                    }
-                    }, 1000);
-                    return () => clearInterval(interval);
-                  }, []);
-                  return remainingTimeMessage;
-                  })()}
-                </div>
+                {isCooldownActive && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                    <div className="text-center">
+                      <p className="text-4xl font-bold text-white">
+                        {Math.floor(remainingCooldownTime / 60000)}:{String(Math.floor((remainingCooldownTime % 60000) / 1000)).padStart(2, '0')}
+                      </p>
+                      <p className="text-sm text-white/80 mt-2">before taking another photo</p>
+                    </div>
+                  </div>
                 )}
-                <div className="text-center">
-                <div className="text-6xl mb-6">📸</div>
-                <p className="text-base text-[var(--ion-color-medium)] outfit mb-8">
-                  Ready to capture your emotions?
-                </p>
-                <IonButton
-                  onClick={captureImage}
-                  className="w-48 outfit"
-                  disabled={processingImage || (() => {
-                  const [isDisabled, setIsDisabled] = useState(false);
-                  useEffect(() => {
-                    const interval = setInterval(async () => {
-                    const lastSubmissionTime = await Preferences.get({ key: 'lastSubmissionTime' });
-                    if (lastSubmissionTime.value) {
-                      const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
-                      const remainingTime = 30 * 60 * 1000 - elapsedTime;
-                      if (remainingTime > 0) {
-                      setIsDisabled(true);
-                      } else {
-                      setIsDisabled(false);
-                      clearInterval(interval);
-                      }
-                    }
-                    }, 1000);
-                    return () => clearInterval(interval);
-                  }, []);
-                  return isDisabled;
-                  })()}
-                  size="large"
-                >
-                  {processingImage ? 'Processing...' : 'Take Photo'}
-                </IonButton>
-                <p className="text-sm text-[var(--ion-color-medium)] mt-4">
-                  {(() => {
-                  const [remainingTimeMessage, setRemainingTimeMessage] = useState('');
-                  useEffect(() => {
-                    const interval = setInterval(async () => {
-                    const lastSubmissionTime = await Preferences.get({ key: 'lastSubmissionTime' });
-                    if (lastSubmissionTime.value) {
-                      const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
-                      const remainingTime = 30 * 60 * 1000 - elapsedTime;
-                      if (remainingTime > 0) {
-                      const minutes = Math.floor(remainingTime / 60000);
-                      const seconds = Math.floor((remainingTime % 60000) / 1000);
-                      setRemainingTimeMessage(`Time remaining: ${minutes}m ${seconds}s`);
-                      } else {
-                      setRemainingTimeMessage('');
-                      clearInterval(interval);
-                      }
-                    }
-                    }, 1000);
-                    return () => clearInterval(interval);
-                  }, []);
-                  return remainingTimeMessage;
-                  })()}
-                </p>
+                <div className={`text-center ${isCooldownActive ? 'blur-sm' : ''}`}>
+                  <div className="text-6xl mb-6">📸</div>
+                  <p className="text-base text-[var(--ion-color-medium)] outfit mb-8">
+                    Ready to capture your emotions?
+                  </p>
+                  <IonButton
+                    onClick={captureImage}
+                    className="w-48 outfit"
+                    disabled={processingImage || isCooldownActive}
+                    size="large"
+                  >
+                    {processingImage ? 'Processing...' : 'Take Photo'}
+                  </IonButton>
                 </div>
-              </div>
               </div>
             </div>
-
-         
+          </div>
         </div>
 
         <IonModal isOpen={showPreview} onDidDismiss={() => setShowPreview(false)}>
@@ -392,36 +388,9 @@ const Home: React.FC = () => {
                   Cancel
                 </IonButton>
                 <IonButton
-                  onClick={async () => {
-                    saveImage();
-                    setIsEditingEmotions(false);
-                    await Preferences.set({ key: 'lastSubmissionTime', value: Date.now().toString() });
-                  }}
+                  onClick={saveImage}
                   className="w-full"
-                  disabled={!previewImage || (() => {
-                    let isDisabled = false;
-                    Preferences.get({ key: 'lastSubmissionTime' }).then((lastSubmissionTime) => {
-                      if (lastSubmissionTime.value) {
-                        const elapsedTime = Date.now() - parseInt(lastSubmissionTime.value, 10);
-                        useEffect(() => {
-                          const blurElement = document.querySelector('.bg-[var(--ion-background-secondary)]');
-                          if (blurElement) {
-                            blurElement.classList.add('blur-sm');
-                            setTimeout(() => {
-                              blurElement.classList.remove('blur-sm');
-                            }, 2000); // Adjust the duration of the blur effect as needed
-                          }
-                        }, []);
-                        const remainingTime = 30 * 60 * 1000 - elapsedTime;
-                        if (remainingTime > 0) {
-                          isDisabled = true;
-                          setToastMessage(`Please wait ${Math.ceil(remainingTime / 60000)} minutes before submitting again.`);
-                            setProcessingImage(true);
-                        }
-                      }
-                    });
-                    return isDisabled;
-                  })()}
+                  disabled={!previewImage}
                 >
                   Submit & Save
                 </IonButton>
@@ -429,16 +398,16 @@ const Home: React.FC = () => {
             </div>
           </IonContent>
         </IonModal>
-      </IonContent>
 
-      <IonToast
-        isOpen={showToast}
-        onDidDismiss={() => setShowToast(false)}
-        message={toastMessage}
-        duration={3000}
-        position="bottom"
-        color="primary"
-      />
+        <IonToast
+          isOpen={showToast}
+          onDidDismiss={() => setShowToast(false)}
+          message={toastMessage}
+          duration={3000}
+          position="bottom"
+          color="primary"
+        />
+      </IonContent>
     </IonPage>
   );
 };
